@@ -865,5 +865,32 @@
    "Kyren Williams"
   ],
   "note": "Lamb played Thursday and Kyren played Wednesday, so this is Olave's Sunday traded for two players who can't score again. It costs St. Brown on top of that."
+ },
+ "L1|Jonah Coleman+Tetairoa McMillan": {
+  "date": "2026-11-29",
+  "league": "L1",
+  "rival": "Bring Out The Whole Ocean!",
+  "give": [
+   "Amon-Ra St. Brown"
+  ],
+  "get": [
+   "Jonah Coleman",
+   "Tetairoa McMillan"
+  ],
+  "note": "same manager as the offer above, and this one ships your best WR. send one of them, not both."
+ },
+ "L3|Bryce Young+Javonte Williams": {
+  "date": "2026-11-29",
+  "league": "L3",
+  "rival": "Hawk Tua ",
+  "give": [
+   "Patrick Mahomes",
+   "Chris Olave"
+  ],
+  "get": [
+   "Javonte Williams",
+   "Bryce Young"
+  ],
+  "note": "olave starts for you every week and bryce young sits behind caleb williams. not worth it for a split backfield."
  }
 }
