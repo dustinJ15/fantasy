@@ -906,5 +906,31 @@
    "Tee Higgins"
   ],
   "note": "Ships the same Jonathan Taylor for less, and Pollard's role isn't close to Coleman's. Take the other one."
+ },
+ "L2|Malik Nabers": {
+  "date": "2026-12-01",
+  "league": "L2",
+  "rival": "240 Sharks",
+  "give": [
+   "Mike Evans",
+   "Omarion Hampton"
+  ],
+  "get": [
+   "Malik Nabers"
+  ],
+  "note": "ships the same Hampton as the Hall offer at 40% and costs you Evans too, so send the clean one-for-one first"
+ },
+ "L3|Bucky Irving+Tyler Shough": {
+  "date": "2026-12-01",
+  "league": "L3",
+  "rival": "Bodacious",
+  "give": [
+   "Amon-Ra St. Brown"
+  ],
+  "get": [
+   "Bucky Irving",
+   "Tyler Shough"
+  ],
+  "note": "same St. Brown going out for 0.6/wk less, and the Walker version also gets a quarterback off your bench"
  }
 }
