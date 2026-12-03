@@ -354,5 +354,20 @@
   ],
   "source": "math",
   "note": null
+ },
+ "L3|Chase Brown": {
+  "status": "open",
+  "since": "2026-12-03",
+  "last": "2026-12-03",
+  "league": "L3",
+  "rival": "Blastin' Darts",
+  "give": [
+   "Luther Burden III"
+  ],
+  "get": [
+   "Chase Brown"
+  ],
+  "source": "math",
+  "note": null
  }
 }
