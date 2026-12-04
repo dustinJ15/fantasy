@@ -369,5 +369,20 @@
   ],
   "source": "math",
   "note": null
+ },
+ "L3|Rhamondre Stevenson": {
+  "status": "open",
+  "since": "2026-12-04",
+  "last": "2026-12-04",
+  "league": "L3",
+  "rival": "Down Bad",
+  "give": [
+   "Luther Burden III"
+  ],
+  "get": [
+   "Rhamondre Stevenson"
+  ],
+  "source": "math",
+  "note": null
  }
 }
