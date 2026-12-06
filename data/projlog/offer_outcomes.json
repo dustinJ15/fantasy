@@ -183,5 +183,23 @@
   "predicted_ppw": 4.03,
   "p_accept": null,
   "closed": "2026-11-28"
+ },
+ "L3|9e728199-b75b-4964-82a9-5e4cb3c3bf10": {
+  "status": "open",
+  "league": "L3",
+  "rival": "BUTT MUNCH",
+  "rival_team_id": 3,
+  "give": [
+   "Chris Olave"
+  ],
+  "get": [
+   "Jonah Coleman"
+  ],
+  "opened": "2026-12-06",
+  "expires": "2026-12-07T16:36",
+  "expires_ts": 1796661369550,
+  "proposed_ts": 1796488569516,
+  "predicted_ppw": 1.53,
+  "p_accept": null
  }
 }
