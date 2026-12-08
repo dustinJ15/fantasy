@@ -185,7 +185,7 @@
   "closed": "2026-11-28"
  },
  "L3|9e728199-b75b-4964-82a9-5e4cb3c3bf10": {
-  "status": "open",
+  "status": "expired",
   "league": "L3",
   "rival": "BUTT MUNCH",
   "rival_team_id": 3,
@@ -200,6 +200,7 @@
   "expires_ts": 1796661369550,
   "proposed_ts": 1796488569516,
   "predicted_ppw": 1.53,
-  "p_accept": null
+  "p_accept": null,
+  "closed": "2026-12-08"
  }
 }
