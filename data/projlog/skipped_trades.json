@@ -986,5 +986,19 @@
    "Nico Collins"
   ],
   "note": "same Mahomes going out, worse odds coming back. Send the Tate version and leave this one alone."
+ },
+ "L3|DeVonta Smith+Javonte Williams": {
+  "date": "2026-12-10",
+  "league": "L3",
+  "rival": "Hawk Tua ",
+  "give": [
+   "Amon-Ra St. Brown",
+   "Patrick Mahomes"
+  ],
+  "get": [
+   "DeVonta Smith",
+   "Javonte Williams"
+  ],
+  "note": "Dallas is on bye this week, so Javonte does nothing for you until week 15, and you'd be handing Hawk Tua the best player in the deal while he's at 99% to make the playoffs."
  }
 }
