@@ -1000,5 +1000,18 @@
    "Javonte Williams"
   ],
   "note": "Dallas is on bye this week, so Javonte does nothing for you until week 15, and you'd be handing Hawk Tua the best player in the deal while he's at 99% to make the playoffs."
+ },
+ "L3|George Pickens": {
+  "date": "2026-12-11",
+  "league": "L3",
+  "rival": "Down Bad",
+  "give": [
+   "Luther Burden III",
+   "Rashee Rice"
+  ],
+  "get": [
+   "George Pickens"
+  ],
+  "note": "it ships the same Burden and RB is the actual hole with Judkins concussed, so take the back instead"
  }
 }
