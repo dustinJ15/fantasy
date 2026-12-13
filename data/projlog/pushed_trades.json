@@ -356,7 +356,7 @@
   "note": null
  },
  "L3|Chase Brown": {
-  "status": "open",
+  "status": "skipped",
   "since": "2026-12-03",
   "last": "2026-12-03",
   "league": "L3",
@@ -368,7 +368,9 @@
    "Chase Brown"
   ],
   "source": "math",
-  "note": null
+  "note": null,
+  "closed": "2026-12-13",
+  "skip_note": "Brown is down to about 31% of Cincy's carries and Perine has out-carried him two weeks running. He's a passing-down back now, not worth a starting WR."
  },
  "L3|Rhamondre Stevenson": {
   "status": "open",
