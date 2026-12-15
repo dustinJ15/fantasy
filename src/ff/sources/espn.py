@@ -394,6 +394,17 @@ def trade_resolutions(league: League, my_team_id: int | None) -> dict[str, dict[
     return out
 
 
+def matchup_rows(scoreboard: list) -> list[dict[str, Any]]:
+    """The week's games as plain rows. A playoff bye has one side: espn_api leaves the other attribute unset, so
+    `m.away_team` raises (2026-12-15, it stopped every `ff` command). `tier` is WINNERS_BRACKET or a
+    *_CONSOLATION_LADDER in the playoffs, NONE before."""
+    return [{"home": getattr(getattr(m, "home_team", None), "team_id", None),
+             "away": getattr(getattr(m, "away_team", None), "team_id", None),
+             "home_proj": getattr(m, "home_projected", None), "away_proj": getattr(m, "away_projected", None),
+             "home_score": getattr(m, "home_score", None), "away_score": getattr(m, "away_score", None),
+             "tier": getattr(m, "matchup_type", None)} for m in scoreboard]
+
+
 def snapshot(ref: LeagueRef, league: League, week: int) -> dict[str, Any]:
     """Everything the model needs from one league, JSON-serializable."""
     me = my_team(league, ref.team_id)
@@ -413,12 +424,7 @@ def snapshot(ref: LeagueRef, league: League, week: int) -> dict[str, Any]:
             "scores": t.scores, "outcomes": t.outcomes,
             "is_me": bool(me and t.team_id == me.team_id),
         })
-    matchups = []
-    for m in league.scoreboard(week):
-        matchups.append({"home": getattr(getattr(m, "home_team", None), "team_id", None),
-                         "away": getattr(getattr(m, "away_team", None), "team_id", None),
-                         "home_proj": getattr(m, "home_projected", None), "away_proj": getattr(m, "away_projected", None),
-                         "home_score": getattr(m, "home_score", None), "away_score": getattr(m, "away_score", None)})
+    matchups = matchup_rows(league.scoreboard(week))
     # FAAB history: all bids incl. losing ones
     bids = []
     try:

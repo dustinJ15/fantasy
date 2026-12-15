@@ -222,6 +222,8 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
     for m in snap["matchups"]:
         if my_id in (m["home"], m["away"]):
             opp_id = m["away"] if m["home"] == my_id else m["home"]
+    bracket = winners_bracket(snap["matchups"])
+    status = playoff_status(bracket, my_id)
     strength = {tid: lineup_strength(ps, slots) for tid, ps in by_team.items()}
     opp_mu, opp_var = strength.get(opp_id, (None, None))
     opp_lineup = None
@@ -269,7 +271,7 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
                     seen.add(key); pairs.append((t, o))
         remaining.append(pairs)
     n_rounds = max(len(s["playoff_weeks"]), 1)
-    odds = simulate(ids, records, strength, remaining, s["playoff_team_count"], n_rounds, n=sims)
+    odds = simulate(ids, records, strength, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket)
 
     def title_deltas(st2: dict, rid: int) -> tuple[float, float]:
         """Title-odds change for me and the rival if the rosters were as `st2` prices them.
@@ -277,7 +279,7 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         Common random numbers: the re-sim uses the baseline's seed and draw count, so the two runs see the same
         scores and a null trade reads exactly 0.0; the delta is the trade, not seed noise (a 1500-draw re-sim on a
         different seed used to read up to +-1.5 title points with no trade at all)."""
-        o2 = simulate(ids, records, st2, remaining, s["playoff_team_count"], n_rounds, n=sims)
+        o2 = simulate(ids, records, st2, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket)
         return (round(float(o2[my_id]["title_pct"] - odds[my_id]["title_pct"]), 1),
                 round(float(o2[rid]["title_pct"] - odds[rid]["title_pct"]), 1))
 
@@ -447,6 +449,8 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
                                            "waiver_hours", "waiver_process_days", "trade_revision_hours", "veto_votes")},
         "trade_deadline_iso": _ms_iso(deadline_ms), "trades_closed": trades_closed,
         "playoff_weight": playoff_weight,
+        # "bye" | "alive" | "out" once the bracket is set, None before; `idle`: no game this week, nothing I start counts
+        "playoff_status": status, "idle": status is not None and opp_id is None,
         "my_team_id": my_id, "my_record": f"{teams[my_id]['wins']}-{teams[my_id]['losses']}" if my_id in teams else None,
         "week_state": wstate,
         "faab_remaining": budget if s["faab"] else None,
@@ -470,6 +474,23 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         "standings": sorted([{"name": t["name"], "record": f"{t['wins']}-{t['losses']}", "pf": round(t["points_for"], 1), "faab_left": (s["faab_budget"] - t["faab_spent"]) if s["faab"] else None, "waiver_rank": t["waiver_rank"], "is_me": tid == my_id}
                              for tid, t in teams.items()], key=lambda x: -x["pf"]),
     }
+
+
+def winners_bracket(matchups: list[dict]) -> list[tuple[int, int | None]] | None:
+    """This round's title games in ESPN's bracket order, (team, None) for a bye; None outside the playoffs."""
+    games = [(m["home"], m["away"]) if m["home"] is not None else (m["away"], None)
+             for m in matchups if m.get("tier") == "WINNERS_BRACKET"]
+    return games or None
+
+
+def playoff_status(bracket: list[tuple[int, int | None]] | None, team_id: int | None) -> str | None:
+    """"bye" (through to the next round), "alive" (a title game this week) or "out"; None outside the playoffs."""
+    if not bracket:
+        return None
+    game = next((g for g in bracket if team_id in g), None)
+    if game is None:
+        return "out"
+    return "bye" if game[1] is None else "alive"
 
 
 def _lineup_after(mine: list[PlayerProj], fas: list[PlayerProj], waivers: list[dict], win_lu: Lineup,
