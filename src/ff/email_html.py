@@ -137,14 +137,14 @@ def _pct(x) -> str:
 
 def _stat_row(lg: dict) -> str:
     me = lg["odds"].get(str(lg["my_team_id"])) or {}
-    lw = lg["lineup_win"]; opp = lg["opponent"]
+    lw = lg["lineup_win"]
     pw = lw.get("p_win")
     tone = "grey" if pw is None else ("good" if pw > 0.58 else ("warn" if pw < 0.42 else "grey"))
     final = (lg.get("week_state") or {}).get("phase") == "final"
     cells = [
         f"<b>{_e(lg['my_record'])}</b>",
-        f"vs {_e(opp.get('name') or 'TBD')}",
-        *([] if final else [f"Win {_badge(_pct(pw * 100 if pw is not None else None), tone)}"
+        _e(report.opponent_words(lg)),
+        *([] if final or lg.get("idle") else [f"Win {_badge(_pct(pw * 100 if pw is not None else None), tone)}"
                             + (f" <span style='color:{MUTED}'>{_e(after)}</span>" if (after := report.win_after_note(lg)) else "")]),
         # Title odds are two decimal places of noise in September and they are in the detail tables either way.
         f"Playoffs <b>{_pct(me.get('playoff_pct'))}</b>",
@@ -344,7 +344,8 @@ def _league_detail(lg: dict) -> str:
     sub = _muted(f"Week {lg['week']} · {_e(acq)} · {lg['weeks_remaining']} weeks left · expected wins {me.get('exp_wins', '?')}{_e(report.clocks_line(lg))}")
     body = _h("Matchup")
     pw = f" · P(win) <b>{lw['p_win']:.0%}</b>" if lw.get("p_win") is not None else ""
-    body += _muted(f"You <b>{lw['mu']:.1f}</b> ± {lw['sd']:.0f} vs {_e(opp.get('name') or 'TBD')} <b>{opp.get('mu', '?')}</b> ± {opp.get('sd', '?')}{pw}"
+    theirs = f" <b>{opp['mu']}</b> ± {opp.get('sd', '?')}" if opp.get("mu") is not None else ""
+    body += _muted(f"You <b>{lw['mu']:.1f}</b> ± {lw['sd']:.0f} · {_e(report.opponent_words(lg))}{theirs}{pw}"
                    f" · current ESPN lineup {lg['current_lineup_mu']}")
     body += _lineup_table(lg)
     if lg["lineup_diff"]:

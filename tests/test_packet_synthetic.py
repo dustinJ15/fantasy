@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from ff import demo, report
+from ff import demo, email_html, report
 from ff.model.season import TITLE_RUN_MULT
 from ff.packet import PACKET_VERSION, analyze_league
 
@@ -378,3 +378,55 @@ def test_the_claims_i_have_in_mark_the_wire_and_ride_the_block(monkeypatch):
     assert blk3["pending_claims"][0]["add"] == "Nobody Famous"
     row = next(x for x in report.todos(blk3) if x.get("claimed"))
     assert row["text"] == "claim in: Nobody Famous (WR) ($1), lands Wed 1:00 AM"
+
+
+def _playoffs(matchups: list[tuple[int, int | None, str]]) -> dict:
+    snap = make_snapshot()
+    snap["week"] = 15
+    snap["matchups"] = [{"home": h, "away": a, "home_score": 0.0, "away_score": 0, "tier": t} for h, a, t in matchups]
+    return snap
+
+
+def _card(blk: dict) -> tuple[str, str]:
+    packet = {"version": PACKET_VERSION, "generated": "2026-12-15T07:00:00", "season": 2026, "leagues": [blk],
+              "shared": {"injury_watchlist": [], "injured": [], "exposure": {}, "trending_adds": [], "usage_error": None, "unmatched_ids": []}}
+    return report.render(packet), email_html.render_email(packet)
+
+
+def test_a_playoff_bye_spends_nothing_on_this_week(monkeypatch):
+    """2026-12-15: on a first-round bye the card said to claim a kicker for +1.9 and reorder the lineup, "vs None"."""
+    monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
+    W = "WINNERS_BRACKET"
+    blk = analyze_league(_playoffs([(1, None, W), (2, 3, W), (4, 5, "LOSERS_CONSOLATION_LADDER")]), FakeXW(), {}, {}, {}, {}, sims=200)
+    assert blk["playoff_status"] == "bye" and blk["idle"] is True
+    # the same card with a game to play does carry one-week rows, so the bye is what removes them
+    streamer = {**blk["waivers"][0], "name": "Wire Kicker", "pos": "K", "streamer": True, "delta_week": 5.0, "claimed": False}
+    blk["waivers"] = [streamer]
+    assert any(x["kind"] in ("stream", "cover") for x in report.todos({**blk, "idle": False}))
+    rows = report.todos(blk)
+    assert not [x for x in rows if x["kind"] in ("stream", "cover") or x["id"] == "waiver:wire-kicker"]
+    assert next(x for x in rows if x["kind"] == "lineup")["text"] == "no game this week, nothing to set"
+    assert not [w for w in report.card_lint(blk) if "seats" in w]
+    for out in _card(blk):
+        assert "playoff bye this week" in out and "vs None" not in out and "TBD" not in out
+    me = blk["odds"]["1"]
+    assert me["playoff_pct"] == 100.0 and me["title_pct"] > 0 and blk["odds"]["4"]["title_pct"] == 0.0
+
+
+def test_knocked_out_of_the_playoffs_reads_as_out(monkeypatch):
+    """Every week left weighs nothing to me then: the pricing has to survive it and the odds have to say it."""
+    monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
+    W, C = "WINNERS_BRACKET", "WINNERS_CONSOLATION_LADDER"
+    blk = analyze_league(_playoffs([(2, 3, W), (4, 5, W), (1, 6, C)]), FakeXW(), {}, {}, {}, {}, sims=200)
+    assert blk["playoff_status"] == "out" and blk["idle"] is False
+    assert blk["odds"]["1"]["playoff_pct"] == blk["odds"]["1"]["title_pct"] == 0.0
+    for out in _card(blk):
+        assert "out of the playoffs, vs " in out
+    gone = analyze_league(_playoffs([(2, 3, W), (4, 5, W), (1, None, C)]), FakeXW(), {}, {}, {}, {}, sims=100)
+    assert gone["idle"] is True and "no game this week" in _card(gone)[0]
+
+
+def test_the_regular_season_has_no_bracket(monkeypatch):
+    monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
+    blk = analyze_league(make_snapshot(), FakeXW(), {}, {}, {}, {}, sims=100)
+    assert blk["playoff_status"] is None and blk["idle"] is False

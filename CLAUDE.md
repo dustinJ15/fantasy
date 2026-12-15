@@ -33,7 +33,7 @@ Claude returns *parameters and prose*, never *decisions or state*. Every number 
 availability-weighted, `mu_ros_active` per game played; `drop_cost` ranks a cut by `mu_ros` + market + handcuff value − a bye or sit-risk week).
 `season.py` prices a roster week by week with byes, return dates and the wire as the fallback body, each week weighted by `week_weight` (1 in the
 regular season; in the playoff weeks my playoff odds × `TITLE_RUN_MULT`; `injuries.week_weights` is the same number, `playoff_weight` in the league
-block is what the card prints). `acceptance.py` is the would-he-say-yes scorecard behind every trade row, `trades.py` the scan and the hard rules.
+block is what the card prints). `sim.py` is the playoff and title odds: the seeds simulated until ESPN has the bracket, then `packet.winners_bracket` played as it stands (`playoff_status` bye / alive / out; `idle` = no game this week, so no one-week rows). `acceptance.py` is the would-he-say-yes scorecard behind every trade row, `trades.py` the scan and the hard rules.
 `deadlines.py` is the league's clocks (next waiver run from ESPN's `processDate` else `WAIVER_RUN_HOUR_ET`, a drop's clear time, when an accepted
 offer executes, next kickoff) as each league's `deadlines` block; claim and offer rows print them ("lands Wed 1:00 AM"). `lineup.py` is the P(win)
 optimizer (`MIN_WIN_GAIN` keeps the highest-points lineup under 1.5pp; `MIN_SWAP_GAIN` keeps a healthy starter under a 1-point swap, `held` on the why line); `projections.py` the blend (`season_pg`, `wind_mult`,

@@ -46,7 +46,12 @@ Rules that hold for every item: read-only against ESPN; code owns numbers, Claud
 
 ## Tier C — operations
 
-(none open)
+- [ ] **C8 (S, before September 2027). One alert per trade offer.** The doorbell fires the trade routine within two
+  minutes, then the next trade-poll run fires it again for the same offer (2026-11-04 04:18 and 06:42 UTC, 2026-11-10
+  04:34 and 04:40): `seen_ids.txt` lives in the Actions cache and only knows the poller's own fires. Done when: the
+  routine records the offer ids it emailed somewhere the poller reads (the `projlog` branch is the candidate; the
+  trade-offer skill's step 6 forbids that commit today), the poller skips them, and an offer the doorbell missed still
+  fires. A doorbell fire that fails before the email must not count as seen.
 
 ## Tier D — where real edge would come from (after Tier A)
 
