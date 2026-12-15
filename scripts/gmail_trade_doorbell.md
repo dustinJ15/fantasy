@@ -45,6 +45,9 @@ should get an `FF trade offer — <league> — <date>` email a few minutes later
 marker for you: what has been handled is decided per message id (see below), so a second proposal
 that Gmail threads under the first one (ESPN's subject is the same every time) still fires.
 
+**Off season:** once the last league's trade deadline has passed there is nothing to ring for. Delete the trigger
+(Triggers, the three dots, **Delete trigger**) and Google's failure notices stop with it; add it back in September.
+
 ## How it handles its own failures
 - **Transient Google faults** (`We're sorry, a server error occurred`) are retried three times with
   backoff inside the run. If the run still fails it stays quiet, because the trigger fires again in a

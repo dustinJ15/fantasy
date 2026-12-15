@@ -1,4 +1,4 @@
-from ff.model.sim import simulate
+from ff.model.sim import byes_for, simulate
 
 
 def test_sim_favors_strong_team():
@@ -29,3 +29,28 @@ def test_four_identical_teams_split_the_odds_evenly():
     r4 = simulate(ids, rec, strength, remaining, playoff_teams=4, playoff_rounds=2, n=4000, seed=7)
     for t in ids:
         assert r4[t]["playoff_pct"] == 100.0 and abs(r4[t]["title_pct"] - 25) < 3.0, (t, r4[t])
+
+
+def test_every_seed_of_a_seven_team_bracket_can_win_it():
+    """Byes used to exist only for a six-team field: with seven, the 4 seed fell out of the pairing and read 0.0%."""
+    assert [byes_for(k) for k in (2, 4, 5, 6, 7, 8)] == [0, 0, 3, 2, 1, 0]
+    ids = list(range(1, 9))
+    rec = {t: (20 - t, t, 0.0) for t in ids}   # the seeds are the ids; team 8 misses
+    r = simulate(ids, rec, {t: (100, 200) for t in ids}, [], playoff_teams=7, playoff_rounds=3, n=4000)
+    assert abs(r[1]["title_pct"] - 25) < 3.0   # the bye: two games to win instead of three
+    for t in range(2, 8):
+        assert abs(r[t]["title_pct"] - 12.5) < 3.0, (t, r[t])
+    assert r[8]["title_pct"] == 0.0
+
+
+def test_a_live_bracket_is_played_as_it_stands():
+    """Week 16: the records still seed team 5 first, but he lost last week and is not in the bracket."""
+    ids = [1, 2, 3, 4, 5]
+    rec = {1: (8, 6, 0.0), 2: (7, 7, 0.0), 3: (7, 7, 0.0), 4: (6, 8, 0.0), 5: (14, 0, 0.0)}
+    strength = {t: (100, 200) for t in ids}
+    r = simulate(ids, rec, strength, [], playoff_teams=4, playoff_rounds=3, n=4000, bracket=[(1, 4), (2, 3)])
+    assert r[5]["title_pct"] == r[5]["playoff_pct"] == 0.0
+    assert all(r[t]["playoff_pct"] == 100.0 and abs(r[t]["title_pct"] - 25) < 3.0 for t in (1, 2, 3, 4))
+    # a bye is a round not played, and the bye meets the neighbor's winner
+    b = simulate(ids, rec, strength, [], playoff_teams=4, playoff_rounds=3, n=4000, bracket=[(1, None), (2, 3)])
+    assert abs(b[1]["title_pct"] - 50) < 3.0 and abs(b[2]["title_pct"] - 25) < 3.0

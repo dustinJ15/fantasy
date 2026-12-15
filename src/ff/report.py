@@ -178,8 +178,20 @@ _bench, _sit_note, _market_value, _weeks_left, _handcuff_for = bench, sit_note, 
 NAME_LEFT_AT = 3
 
 
+def opponent_words(lg: dict) -> str:
+    """"vs Rival", "playoff bye this week", "out of the playoffs, vs Rival" in a consolation game. Both headers."""
+    name, status = (lg.get("opponent") or {}).get("name"), lg.get("playoff_status")
+    if status == "bye":
+        return "playoff bye this week"
+    if status == "out":
+        return "out of the playoffs, " + (f"vs {name}" if name else "no game this week")
+    return f"vs {name or 'TBD'}"
+
+
 def phase_line(lg: dict) -> str | None:
-    """One plain sentence about where the week stands, or None before kickoff."""
+    """One plain sentence about where the week stands, or None before kickoff (or with no game this week)."""
+    if lg.get("idle"):
+        return None
     ws = lg.get("week_state") or {}
     ph = ws.get("phase", "pre")
     if ph == "pre":
@@ -546,6 +558,8 @@ def _lineup_item(lg: dict, above: list[dict] = ()) -> dict:
     the lineup above still stands). An add at a slot the lineup left empty is named on that slot's line whether he is
     a free agent or a claim: nothing stands there (`_empty_slot_lines`, B15)."""
     ph = (lg.get("week_state") or {}).get("phase", "pre")
+    if lg.get("idle") and ph != "final":
+        return {"kind": "lineup", "id": "lineup", "label": "Lineup", "moves": [], "text": "no game this week, nothing to set"}
     empty = {s for s, names in lg["lineup_win"]["slots"].items() if any(is_empty(n) for n in names)}
     adds = [(r["kind"], r["add"]) for r in above if r.get("add")]
     fills = [w for _, w in adds if (w.get("week_slot") or w["pos"]) in empty]
@@ -643,7 +657,7 @@ def _waiver_items(lg: dict, spots: Spots, added: set[str]) -> list[dict]:
         if w.get("claimed") and w["name"] not in added:
             added.add(w["name"])
             out.append(_claimed_item(lg, w))
-    starts = [w for w in lg["waivers"] if not w["streamer"] and w.get("delta_week", 0) >= 1.5 and w["name"] not in added]
+    starts = [w for w in lg["waivers"] if not lg.get("idle") and not w["streamer"] and w.get("delta_week", 0) >= 1.5 and w["name"] not in added]
     ups = [w for w in lg["waivers"] if not w["streamer"] and w["delta_over_starter"] >= waivers_model.CLAIM_WORTHY_PPW and w not in starts and w["name"] not in added]
     starts, ups = _clear_of_claims(lg, starts, "delta_week"), _clear_of_claims(lg, ups, "delta_over_starter")
     for w in starts[:1]:
@@ -698,7 +712,7 @@ def _priority_note(lg: dict, w: dict) -> str:
     cost = waivers_model.priority_cost(lg.get("waiver_rank"), s.get("team_count"), deltas, weeks_left(lg), s.get("waiver_order"))
     if cost is None:
         return ""
-    gain = waivers_model.claim_gain(w["delta_over_starter"], w.get("delta_week") or 0.0, weeks_left(lg))
+    gain = waivers_model.claim_gain(w["delta_over_starter"], 0.0 if lg.get("idle") else w.get("delta_week") or 0.0, weeks_left(lg))
     if waivers_model.claim_worth_it(gain, cost):
         return f"; worth it: +{gain:.1f}/wk now vs ~{cost:.1f}/wk of future claims given up"
     return f"; pass: you'd give up priority #{lg['waiver_rank']} for +{gain:.1f}/wk (~{cost:.1f}/wk of future claims)"
@@ -967,8 +981,9 @@ def todos(lg: dict) -> list[dict]:
     added: set[str] = set()
     wv = _waiver_items(lg, spots, added)
     out += wv
-    out += _cover_items(lg, spots, added)  # the need first: a stream at a position it covers is the same row (B14)
-    out += _stream_items(lg, spots, added)
+    if not lg.get("idle"):  # no game this week: a one-week body is a claim spent on points that never count
+        out += _cover_items(lg, spots, added)  # the need first: a stream at a position it covers is the same row (B14)
+        out += _stream_items(lg, spots, added)
     # A Drop row a pickup above took as its drop folded into that row (B12); the rest print, and then depth fills
     # whatever spot is still open: the IR moves' and these drops', then the ones that were open this morning.
     left = [i for i in inj if i["verdict"] == "drop" and i["name"] not in spots.dropped]
@@ -1048,6 +1063,8 @@ SIT_RISK_SHOWN = 0.35
 
 def why_parts(lg: dict) -> list[str]:
     """Short reasons behind the checklist: the starters actually in doubt, and the game script when it moved a slot."""
+    if lg.get("idle"):
+        return []
     lw = lg["lineup_win"]
     starters = {n for names in lw["slots"].values() for n in names}
     flagged = [p for p in lg["roster"] if p["name"] in starters and not p.get("locked") and (p["p_zero"] >= SIT_RISK_SHOWN or p["bye"])]
@@ -1329,7 +1346,7 @@ def card_lint(lg: dict, rows: list[dict] | None = None) -> list[str]:
             out.append(f"{x['id']} cuts {d} while {', '.join(left)} (Drop verdict, a free drop) still "
                        f"{'stands' if len(left) == 1 else 'stand'}: the free drop goes first")
         spent.add(d)
-    if (lg.get("week_state") or {}).get("phase", "pre") != "final":
+    if (lg.get("week_state") or {}).get("phase", "pre") != "final" and not lg.get("idle"):
         rec = lg["lineup_win"]["slots"]
         by_name = {p["name"]: p for p in lg["roster"]}
         starters = {n for ns in rec.values() for n in ns}
@@ -1369,10 +1386,9 @@ def action_card(packet: dict, reads: dict | None = None, show_ids: bool | None =
     reads = reads or {}
     for lg in packet["leagues"]:
         me = lg["odds"].get(str(lg["my_team_id"])) or {}
-        opp = lg["opponent"]
         final = (lg.get("week_state") or {}).get("phase") == "final"
         L.append(f"## {lg['league_name']}")
-        L.append(f"_{lg['my_record']} · vs {opp.get('name')}{'' if final else ' · ' + win_note(lg)} · playoffs {me.get('playoff_pct', '?')}% · title {me.get('title_pct', '?')}%_")
+        L.append(f"_{lg['my_record']} · {opponent_words(lg)}{'' if final or lg.get('idle') else ' · ' + win_note(lg)} · playoffs {me.get('playoff_pct', '?')}% · title {me.get('title_pct', '?')}%_")
         pl = phase_line(lg)
         if pl:
             L.append(f"**{pl}**")
