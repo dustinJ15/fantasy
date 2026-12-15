@@ -386,5 +386,22 @@
   ],
   "source": "math",
   "note": null
+ },
+ "L3|Tee Higgins+Tony Pollard": {
+  "status": "open",
+  "since": "2026-12-15",
+  "last": "2026-12-15",
+  "league": "L3",
+  "rival": "Jeantly Cookd",
+  "give": [
+   "Amon-Ra St. Brown",
+   "Caleb Williams"
+  ],
+  "get": [
+   "Tony Pollard",
+   "Tee Higgins"
+  ],
+  "source": "math",
+  "note": null
  }
 }
