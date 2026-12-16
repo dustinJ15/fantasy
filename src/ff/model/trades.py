@@ -149,12 +149,6 @@ def throw_ins(pieces: list[PlayerProj], other_side: float, starters: set[int], v
     return [p for p in pieces if p.espn_id not in starters and _value(p, values) < THROW_IN_FRAC * other_side]
 
 
-def _lineup(roster: list[PlayerProj], slots: dict[str, int]):
-    """(mu, starter ids) of the rest-of-season optimal lineup; `lineup_strength` for callers who also need who starts."""
-    L = optimize([p.ros() for p in roster], slots, objective="ev")
-    return L.mu, {p.espn_id for ps in L.assignment.values() for p in ps}
-
-
 def starts_today(p: PlayerProj) -> bool:
     return p.slot not in _BENCH_SLOTS
 

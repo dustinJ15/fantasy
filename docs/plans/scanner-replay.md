@@ -3,8 +3,8 @@
 Status: done (TODO D12, steps 1-5): the probe ("What the probe found"), the universe pull, `scan_hits` ("What step 3
 found"), `claim_hits` ("What step 4 found") and the first real tables, read in `docs/accuracy.md` ("The scanner replay",
 2026-10-21). The harness this extends: `docs/plans/backtest.md`.
-Written: 2026-10-20 (a session without `leagues.toml`) against `main` at 4a67182; the probe's findings against 4230107, the
-universe pull against eafbcf0, `scan_hits` against 01610b6, `claim_hits` against 9dbd49b, the real tables against 6c5bc32.
+Written: 2026-10-20 (a session without `leagues.toml`) against `main` at 6c32889; the probe's findings against 28eb219, the
+universe pull against 9526daf, `scan_hits` against 4ddaa76, `claim_hits` against fa922df, the real tables against a279dbe.
 TODO ids: D13 (the wire body with no preseason total, what the first claim tables found; done 2026-10-21); D17 (the
 prior itself, scored on everyone with `ff backtest --prior`, `prior_hits`; stays, 2026-10-21); D14, D15, D16, D18 (the
 three constants and the prior, re-read at the end of the regular season).

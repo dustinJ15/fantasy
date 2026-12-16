@@ -21,7 +21,6 @@ class LeagueRef:
     name: str
     espn_id: int
     team_id: int | None = None
-    discord_webhook: str | None = None
 
 
 @dataclass
@@ -29,7 +28,6 @@ class Env:
     espn_s2: str | None
     swid: str | None
     season: int
-    discord_webhook: str | None
 
     @property
     def has_cookies(self) -> bool:
@@ -41,7 +39,6 @@ def env() -> Env:
         espn_s2=os.getenv("ESPN_S2") or None,
         swid=os.getenv("SWID") or None,
         season=int(os.getenv("SEASON", "2026")),
-        discord_webhook=os.getenv("DISCORD_WEBHOOK") or None,
     )
 
 

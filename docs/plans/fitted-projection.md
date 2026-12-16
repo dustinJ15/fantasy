@@ -3,7 +3,7 @@
 Status: steps 1-5 done 2026-10-21 (1: the opportunity weight, clip and pass attempt, `opfit.py`, `ff fit-opportunity`; 2: the opponent
 factor, `OPPONENT_K`; 3: the implied total, `VEGAS_K` QB 0.41; 4: the recent-usage trend, `TREND_K`; 5: the blend question, `ff backtest
 --fit`: the fitted number stays a rest-of-season read, not a third source of `blend`). Each step's section below says what was adopted.
-Written: 2026-10-21 against `main` at 3db45b8 (steps 1-4: the network, no cookies); step 5 at 5ed8078 with the cookies and the replay.
+Written: 2026-10-21 against `main` at 1e28ab8 (steps 1-4: the network, no cookies); step 5 at 9b4a460 with the cookies and the replay.
 TODO ids: D10 (done); D21 the season-end re-read of step 5; D2 is the variance fit the same way, on the projlog; D13 the floor prior.
 Still open: D21.
 

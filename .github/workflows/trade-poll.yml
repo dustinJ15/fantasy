@@ -33,11 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Decide whether to run (in season, not 1-5 AM Denver; manual runs always run)
         id: gate
         run: python3 scripts/trade_poll_gate.py --event "${{ github.event_name }}"
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.gate.outputs.run == 'true'
         with:
           enable-cache: true
@@ -45,7 +45,7 @@ jobs:
         run: uv python install 3.13 && uv sync --quiet
       - name: Restore the set of offer ids already fired
         if: steps.gate.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: seen_ids.txt
           key: trade-poll-seen-${{ github.run_id }}
@@ -103,7 +103,7 @@ jobs:
           FF_ROUTINE_FIRE_TOKEN: ${{ secrets.FF_ROUTINE_FIRE_TOKEN }}
       - name: Save the set of offer ids already fired
         if: steps.gate.outputs.run == 'true' && steps.look.outputs.count != '0'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: seen_ids.txt
           key: trade-poll-seen-${{ github.run_id }}

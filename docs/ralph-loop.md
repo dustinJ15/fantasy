@@ -60,7 +60,7 @@ its open work in TODO.md. The house style for anything an agent reads: function 
 a symptom-cause-fix row for anything that failed; the file's audience in its first sentence; dates as YYYY-MM-DD; no
 duplicate prose, link to the one place instead. `README.md` is Dustin's and the public's; leave its voice alone.
 
-## What is in the queue today (2026-10-20, main at eff5f16)
+## What is in the queue today (2026-10-20, main at b4a7347)
 
 - Tier B: B12, B14, B15, B16, B17, B18, B19 from `docs/plans/card-mixed-messages-2026-10-20.md`, in that order;
   B12, B14, B15 in series (same file).
