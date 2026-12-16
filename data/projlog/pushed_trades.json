@@ -403,5 +403,21 @@
   ],
   "source": "math",
   "note": null
+ },
+ "L3|Brock Purdy+Jonah Coleman": {
+  "status": "open",
+  "since": "2026-12-16",
+  "last": "2026-12-16",
+  "league": "L3",
+  "rival": "BUTT MUNCH",
+  "give": [
+   "Amon-Ra St. Brown"
+  ],
+  "get": [
+   "Brock Purdy",
+   "Jonah Coleman"
+  ],
+  "source": "math",
+  "note": null
  }
 }
