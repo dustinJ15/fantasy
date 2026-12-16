@@ -13,7 +13,7 @@ that says what to do. Everything is read-only against ESPN; I make the moves mys
 If you are here from a résumé: this is an LLM-in-the-loop decision system with a measured probabilistic model under
 it, running unattended since September 2026, with the model's claims graded against the season it is playing.
 
-[At a glance](#at-a-glance) · [The one rule](#the-one-rule) · [What the math does](#what-the-math-does) · [Results](#results-measured-on-the-real-leagues) · [Architecture](#architecture) · [Try it](#try-it) · [Commands](#commands) · [How it was built](#how-it-was-built)
+[At a glance](#at-a-glance) · [The one rule](#the-one-rule) · [What the math does](#what-the-math-does) · [Results](#results-measured-on-the-real-leagues) · [Architecture](#architecture) · [Try it](#try-it) · [Commands](#commands) · [How it was built](#how-it-was-built) · [Contact](#contact)
 
 ## At a glance
 
@@ -325,5 +325,10 @@ useful than this file if you want to run it.
 
 Data sources are all free and keyless: espn-api, nflreadpy, the dynastyprocess FantasyPros mirror, Sleeper,
 FantasyCalc, the ESPN scoreboard, Open-Meteo. Nothing is scraped.
+
+## Contact
+
+I'm Dustin Jones, a CS student at MSU Denver, available for part-time and contract work (Denver or remote).
+[dustinJ15.github.io](https://dustinJ15.github.io) · [dbj2297@gmail.com](mailto:dbj2297@gmail.com) · [LinkedIn](https://www.linkedin.com/in/dustinj15)
 
 MIT licensed. Current record across three leagues: withheld, for the same reason the model calls variance "a prior".
