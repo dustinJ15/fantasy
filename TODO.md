@@ -46,6 +46,10 @@ Rules that hold for every item: read-only against ESPN; code owns numbers, Claud
 
 ## Tier C — operations
 
+- [ ] **C9 (XS, early September 2027, Dustin in the browser). Turn the trade doorbell back on.** Its 1-minute trigger was
+  deleted 2026-12-16, after the last trade deadline; the script and its two Script Properties are still in place. Add it
+  back per step 4 of `scripts/gmail_trade_doorbell.md`, then run `fireTestOffer`. Done when: Executions shows a
+  completed `checkForTradeOffers` every minute.
 - [ ] **C8 (S, before September 2027). One alert per trade offer.** The doorbell fires the trade routine within two
   minutes, then the next trade-poll run fires it again for the same offer (2026-11-04 04:18 and 06:42 UTC, 2026-11-10
   04:34 and 04:40): `seen_ids.txt` lives in the Actions cache and only knows the poller's own fires. Done when: the
