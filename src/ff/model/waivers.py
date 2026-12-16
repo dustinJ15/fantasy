@@ -43,7 +43,7 @@ def faab_bid(delta_over_starter: float, weeks_remaining: int, budget_remaining: 
 # line, so claiming priority #N now gives up the claims that priority would have won later; when ESPN resets the order
 # to reverse standings every week the priority is free to spend. `waiver_order` in the settings tells them apart.
 WAIVER_ORDER_ROLLING = "rolling"  # ESPN "Waiver Order Reset: No": move to last after a successful claim
-WAIVER_ORDER_RESET = "reset"      # ESPN "Waiver Order Reset: Yes": reverse standings each week, priority costs ~nothing
+                                  # ("reset", its "Yes": reverse standings each week, priority costs ~nothing)
 RIVAL_CLAIM_P = 0.35              # chance a team ahead of me puts in a claim on a given waiver day
 CLAIM_WORTHY_PPW = 1.0            # the upgrade row's bar; the wire at or above it is the sample of future claims
 

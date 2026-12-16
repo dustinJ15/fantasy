@@ -1,7 +1,7 @@
 # Plan: the Oct 20 card's mixed messages
 
 Status: B12 (§1), B14 (§2), B15 (§3), B16 (§4), B17 (§5), B18 (§6) and the lint (B19) implemented 2026-10-20.
-Written: 2026-10-20 against `main` at 705ac88 (391 tests passing).
+Written: 2026-10-20 against `main` at 886d318 (391 tests passing).
 TODO ids: B12, B14, B15, B16, B17, B18, B19.
 Still open: none.
 

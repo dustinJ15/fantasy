@@ -3,7 +3,7 @@
 Status: implemented 2026-10-07 in three PRs (#10 stop the bleeding, #11 the model, #12 learning), 188 tests passing;
 what moved during the build is under **Deviations** at the end, and the questions that were open are closed under
 **Questions, as decided**.
-Written: 2026-10-07 against `main` at 24ae9a8 (164 tests passing). Research behind it: `docs/research/trade-acceptance.md`.
+Written: 2026-10-07 against `main` at c1b3974 (164 tests passing). Research behind it: `docs/research/trade-acceptance.md`.
 TODO ids: D9 (the variance sign on `my_gain`, from question 4 below; done 2026-10-21).
 Still open: none.
 

@@ -40,8 +40,6 @@ MULTI_WEEK = {"INJURY_RESERVE": 4, "IR": 4, "PUP": 4, "NA": 1, "DNR": 1, "COV": 
 SLEEPER_ROSTER_MULTI_WEEK = {"Injured Reserve": 4, "Physically Unable to Perform": 4, "Non Football Injury": 4}
 ACTIVE_STATUSES = (None, "", "ACTIVE", "NORMAL")
 
-FLEX_LABELS = {"RB/WR/TE", "RB/WR", "WR/TE", "OP"}
-
 # ESPN's `proj_season` is a full-season total, so its per-game reading is over the NFL's 17 games, never over the
 # weeks left in the fantasy season (that read 18.9 a game for a 14.5-a-game receiver in week 5 and grew every week).
 NFL_GAMES = 17

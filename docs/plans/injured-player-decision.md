@@ -2,7 +2,7 @@
 
 Status: implemented 2026-09-23 in one PR, under the recommendation on each question that was open at the time (closed
 below under **Questions, as decided**); what moved during the build is under **Deviations** at the end.
-Written: 2026-09-23 against `main` at 72ee11c (75 tests passing).
+Written: 2026-09-23 against `main` at 45a48ae (75 tests passing).
 TODO ids: none open (the per-position variance the drop margin leans on is D2).
 Still open: none. For an agent working on `model/injuries.py`: the design and the worked examples here are the
 calibration set; the rule's constants and the failure rows that changed it since are in the code and `docs/failures.md`.

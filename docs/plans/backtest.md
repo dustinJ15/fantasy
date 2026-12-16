@@ -3,7 +3,7 @@
 Status: harness built 2026-10-20 in one PR (TODO D8): `src/ff/backtest.py`, `ff replay-pull`, `ff backtest`; first real
 run 2026-10-20 (D11) on 2026 weeks 1-6, the tables in `docs/accuracy.md`; 2025 cannot be replayed (ESPN keeps a completed
 season's scores, not its lineups: "What the first run found"). The numbers in the synthetic-check section are synthetic.
-Written: 2026-10-20 against `main` at 5d705c1; D11 findings added the same day.
+Written: 2026-10-20 against `main` at a6a6729; D11 findings added the same day.
 TODO ids: D8 (the harness); D11 (the live replay, the first real numbers); D12 (the scanner replay); D13 (the wire body with
 no preseason total, the scanner replay's first finding; done 2026-10-21, `docs/accuracy.md` "The claim ranking").
 Still open: none.
