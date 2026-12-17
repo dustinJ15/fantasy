@@ -5,6 +5,7 @@ import itertools
 from dataclasses import dataclass, field
 from math import erf, sqrt
 
+from .clock import game_date
 from .projections import PlayerProj
 
 # The P(win) lineup may bench a higher-points player only when it buys at least this much P(win) over the
@@ -25,6 +26,14 @@ EMPTY_SLOT = "(EMPTY — no eligible player)"
 # A player this likely to sit scores zero for lineup purposes: on bye, out, on IR, or a researched scratch. He never
 # starts, even into an otherwise empty slot; the slot reads EMPTY and the card says who fills it (B15).
 NEVER_STARTS_AT = 0.99
+
+
+# Thursday, Friday, Saturday: the game days whose players lock before the Sunday inactives are out
+EARLY_DAYS = (3, 4, 5)
+
+
+def is_flex(slot: str) -> bool:
+    return "/" in slot and slot != "D/ST" or slot == "OP"
 
 
 def startable(p: PlayerProj) -> bool:
@@ -57,6 +66,9 @@ class Lineup:
     # Current starters kept in their seat under MIN_SWAP_GAIN (`optimize(hold=True)`): name, the slot he sits in, who
     # would have replaced him (`for`) and the EV the hold forgoes (`gain`). The why line prints each one.
     held: list[dict] = field(default_factory=list)
+    # Seats traded so a flex slot waits for a later game (`_late_flex`): {name, day, for}, the early player, his day
+    # and who took the flex.
+    late_flex: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -65,7 +77,7 @@ class Lineup:
             "p_win": round(self.p_win, 3) if self.p_win is not None else None,
             "win_gain": round(self.win_gain, 3) if self.win_gain is not None else None,
             "bench": [p.name for p in self.bench],
-            "held": list(self.held),
+            "held": list(self.held), "late_flex": list(self.late_flex),
         }
 
 
@@ -177,7 +189,8 @@ def optimize(players: list[PlayerProj], lineup_slots: dict[str, int], opp_mu: fl
     score, mu, var, combo = best
     assignment: dict[str, list[PlayerProj]] = {s_: list(ps) for s_, ps in pinned.items()}
     holes: dict[str, int] = {}
-    for s, p in _settle(slots, combo):
+    seats, late = _late_flex(_settle(slots, combo))
+    for s, p in seats:
         assignment.setdefault(s, [])
         if p is not None:
             assignment[s].append(p)
@@ -188,7 +201,7 @@ def optimize(players: list[PlayerProj], lineup_slots: dict[str, int], opp_mu: fl
     pw = win_prob(mu, var, opp_mu, opp_var or 0.0) if opp_mu is not None else None
     if ev_lineup is not None and win_gain:
         win_gain = pw - ev_lineup.p_win  # the P(win) this lineup buys, holds included
-    return Lineup(assignment, mu, var, pw, bench, win_gain=win_gain, holes=holes, held=held)
+    return Lineup(assignment, mu, var, pw, bench, win_gain=win_gain, holes=holes, held=held, late_flex=late)
 
 
 def _hold_current(best: tuple, cands: list[list], slots: list[str], search, by_win: bool,
@@ -280,6 +293,28 @@ def _settle(slots: list[str], combo: tuple) -> list[tuple[str, PlayerProj | None
         return list(zip(slots, combo))  # a seating that drops someone is worse than the original; keep it
     seated = dict(zip(order, best[1]))
     return [seated[i] for i in range(len(slots))]
+
+
+def _late_flex(seats: list[tuple[str, PlayerProj | None]]) -> tuple[list[tuple[str, PlayerProj | None]], list[dict]]:
+    """Same starters, flex held open: a player whose game is before Sunday trades seats with a fixed-slot starter who
+    plays on a later day, when each fits the other's slot. A starter ruled out on Sunday morning can be replaced by any
+    RB, WR or TE from the flex and only by his own position from a fixed slot (2026-12-16, L2: Hampton, Thursday night,
+    sat in the flex with Hubbard and Taylor, Sunday, at RB). The latest game takes the flex, the shakiest body on a tie.
+    Sunday against Monday is left alone: two clicks a week for little."""
+    seats, moved = list(seats), []
+    for i, (s, p) in enumerate(seats):
+        day = game_date(p.kickoff) if p is not None else None
+        if not is_flex(s) or day is None or day.weekday() not in EARLY_DAYS:
+            continue
+        later = [j for j, (t, q) in enumerate(seats) if q is not None and not is_flex(t) and t in p.eligible and s in q.eligible
+                 and (game_date(q.kickoff) or day) > day]
+        if not later:
+            continue
+        j = max(later, key=lambda j: (game_date(seats[j][1].kickoff), seats[j][1].p_zero))
+        t, q = seats[j]
+        seats[i], seats[j] = (s, q), (t, p)
+        moved.append({"name": p.name, "day": day.strftime("%a"), "for": q.name})
+    return seats, moved
 
 
 def compare(ev_lineup: Lineup, win_lineup: Lineup) -> list[dict]:

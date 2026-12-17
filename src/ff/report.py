@@ -1087,6 +1087,7 @@ def why_parts(lg: dict) -> list[str]:
         why.append(game_script(lw["p_win"]) + ", so this is not the highest-points lineup" + win_gain_note(lw))
     if ph != "final":
         why += [hold_note(h) for h in lw.get("held") or []]
+        why += [f"{m['name']} plays {m['day']}, so the flex waits for {m['for']}" for m in lw.get("late_flex") or []]
     return why
 
 
