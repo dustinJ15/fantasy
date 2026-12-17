@@ -117,11 +117,12 @@ def player_drop_cost(p: PlayerProj, weeks_remaining: int, market: dict | None = 
                      depth_share=depth_share(p.pos, ahead, slots) if roster is not None else 1.0)
 
 
-def week_weights(week: int, weeks_remaining: int, reg_season_weeks: int, playoff_pct: float | None) -> dict[int, float]:
+def week_weights(week: int, weeks_remaining: int, reg_season_weeks: int, playoff_pct: float | None,
+                 play_pct: dict[int, float] | None = None) -> dict[int, float]:
     """Weight of each remaining matchup week: 1 in the regular season, my playoff odds times `season.TITLE_RUN_MULT`
-    in the playoffs (`season.week_weight`, the same number the trade pricing uses)."""
+    in the playoffs (`season.week_weight`, the same number the trade pricing uses), or `play_pct` week by week."""
     po = playoff_week_set(week, weeks_remaining, reg_season_weeks)
-    return {t: week_weight(t, po, playoff_pct) for t in range(week, week + max(weeks_remaining, 1))}
+    return {t: week_weight(t, po, playoff_pct, play_pct) for t in range(week, week + max(weeks_remaining, 1))}
 
 
 def ir_eligible(p: PlayerProj) -> bool:
@@ -186,17 +187,18 @@ def fill_spot(pos: str | None, eligible: list[str] | None, waivers: list[dict], 
 def decide(mine: list[PlayerProj], slots: dict[str, int], week: int, weeks_remaining: int, reg_season_weeks: int,
            playoff_pct: float | None, ir_slots: int, waivers: list[dict], trades: list[dict], values: dict[str, dict],
            starters_week: set[int], repl: dict[str, float] | None = None, handcuffs: list[dict] | None = None,
-           ir_memory: dict[int, dict] | None = None) -> list[dict]:
+           ir_memory: dict[int, dict] | None = None, play_pct: dict[int, float] | None = None) -> list[dict]:
     """One entry per hurt player (weeks_out >= 1, or already in the IR slot), most valuable first.
 
     `repl` is the league's replacement level per position (`vbd.replacement_levels`), the floor for depth value.
     `handcuffs` is `waivers.handcuffs` output, for the handcuff value in `player_drop_cost`.
     `ir_memory` is `rulings.ir_memory` for this league: when he last left the IR slot and who came in when he was
-    stashed, so a bouncing tag does not re-stash him and the activate row can name the body the stash added."""
+    stashed, so a bouncing tag does not re-stash him and the activate row can name the body the stash added.
+    `play_pct` is my odds of playing each playoff week once the bracket is set."""
     repl = repl or {}
     handcuffs = handcuffs or []
     ir_memory = ir_memory or {}
-    weights = week_weights(week, weeks_remaining, reg_season_weeks, playoff_pct)
+    weights = week_weights(week, weeks_remaining, reg_season_weeks, playoff_pct, play_pct)
     w_eff = sum(weights.values())
     hurt = [p for p in mine if p.weeks_out >= 1 or p.slot == "IR"]
     if not hurt:

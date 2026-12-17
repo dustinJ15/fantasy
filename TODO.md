@@ -48,7 +48,8 @@ Rules that hold for every item: read-only against ESPN; code owns numbers, Claud
 
 - [ ] **C9 (XS, early September 2027, Dustin in the browser). Turn the trade doorbell back on.** Its 1-minute trigger was
   deleted 2026-12-16, after the last trade deadline; the script and its two Script Properties are still in place. Add it
-  back per step 4 of `scripts/gmail_trade_doorbell.md`, then run `fireTestOffer`. Done when: Executions shows a
+  back per step 4 of `scripts/gmail_trade_doorbell.md`, then run `fireTestOffer`, and
+  turn the backstop poller on (`gh workflow enable trade-poll.yml`; the deadlines of 2026 are past). Done when: Executions shows a
   completed `checkForTradeOffers` every minute.
 - [ ] **C8 (S, before September 2027). One alert per trade offer.** The doorbell fires the trade routine within two
   minutes, then the next trade-poll run fires it again for the same offer (2026-11-04 04:18 and 06:42 UTC, 2026-11-10
@@ -71,7 +72,10 @@ six or more games, where the prior has faded out.
   still the prior. A scored week adds about 11 RB, 11 WR, 5 QB and TE, 3 K and D/ST: RB and WR cross 150 once week
   13-14 of 2026 is scored (the week-14 or week-15 log), QB and TE late in 2027, K and D/ST not before 2029 (pool them
   across positions or lower the bar with a reason). Checked 2026-10-20: `ff accuracy --fit` printed `keep prior` on
-  every row, nothing to adopt; do not pick this item again before the week-14 log is in. When a row says `fit`: copy the printed pair into `model/projections.py` with the sample size and
+  every row, nothing to adopt; do not pick this item again before the week-14 log is in. **Ruling 2026-12-16: RB and WR keep the prior.** Both crossed the bar (RB n 165, fit 1.1 / 0.68; WR n 170, fit 12.9 /
+  0.05), but on the 2026 replay (weeks 1-14, 224 matchups) the fitted pair scored a pooled P(win) Brier of 0.2128 against the
+  prior's 0.2123 (L1 0.2018 vs 0.2003, L2 0.2198 vs 0.2218, L3 0.2189 vs 0.2173). Re-fit with next season's rows and
+  adopt only when that Brier is no worse. When a row says `fit`: copy the printed pair into `model/projections.py` with the sample size and
   date in the comment and the old value kept, and only then revisit `MIN_WIN_GAIN` in `model/lineup.py` (1.5pp): the
   early fits read wider than the priors (RB 10.8 vs 6.5, WR 12.2 vs 6.5), so the floor comes down only if a real fit
   says sigma is smaller, and in proportion. Code owns the numbers: take what the fitter prints or leave the prior.

@@ -15,7 +15,7 @@ from .model.injuries import decide as decide_injuries
 from .model.injuries import fill_spot
 from .model.lineup import Lineup, as_set, compare, is_complete, optimize
 from .model.projections import PlayerProj, blend
-from .model.season import TITLE_RUN_MULT, SeasonCtx
+from .model.season import TITLE_RUN_MULT, SeasonCtx, after_this_week, week_weight
 from .model.sim import simulate
 from .model.trades import apply_title_delta, counter_from_scan, drop_already_offered, evaluate, lineup_strength, needs, scan
 from .model.vbd import own_starter_value, replacement_levels
@@ -224,20 +224,29 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
             opp_id = m["away"] if m["home"] == my_id else m["home"]
     bracket = winners_bracket(snap["matchups"])
     status = playoff_status(bracket, my_id)
-    strength = {tid: lineup_strength(ps, slots) for tid, ps in by_team.items()}
+    if status == "bye":   # nothing I start this week counts: my roster and the wire are worth what they give from next week
+        for p in by_team.get(my_id, []) + fas:
+            nxt = after_this_week(p, weeks_remaining)
+            p.mu_ros, p.avail_ros = nxt.mu_ros, nxt.avail_ros
+    # With a bracket this round runs on the lineups in it (`this_week` below), so the season strength is the rounds after.
+    def season_strength(ps: list[PlayerProj]) -> tuple[float, float]:
+        return lineup_strength([after_this_week(p, weeks_remaining) for p in ps] if bracket else ps, slots)
+
+    strength = {tid: season_strength(ps) for tid, ps in by_team.items()}
     opp_mu, opp_var = strength.get(opp_id, (None, None))
     opp_lineup = None
-    if opp_id:
+
+    def week_lineup(tid: int) -> tuple[Lineup, str]:
         # His lineup is set and visible in each player's `slot` from Saturday on; earlier in the week it is last
         # week's carried over (every slot filled, nobody has touched it), so the optimizer is the better guess and
         # the card never calls a Tuesday lineup "set" (B17). Fixtures and the demo pass no `now`: a complete lineup
         # reads as set there, so nothing changes with the calendar.
-        shown = as_set(by_team[opp_id], slots)
+        shown = as_set(by_team[tid], slots)
         set_day = now_dt.weekday() in LINEUP_SET_DAYS if now is not None else is_complete(shown, slots)
-        if set_day:
-            opp_week, opp_lineup = shown, "set"
-        else:
-            opp_week, opp_lineup = optimize(by_team[opp_id], slots, objective="ev"), "projected"
+        return (shown, "set") if set_day else (optimize(by_team[tid], slots, objective="ev"), "projected")
+
+    if opp_id:
+        opp_week, opp_lineup = week_lineup(opp_id)
         opp_mu, opp_var = opp_week.mu, opp_week.var
 
     mine = by_team.get(my_id, [])
@@ -271,7 +280,15 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
                     seen.add(key); pairs.append((t, o))
         remaining.append(pairs)
     n_rounds = max(len(s["playoff_weeks"]), 1)
-    odds = simulate(ids, records, strength, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket)
+    # this round of the bracket is the lineups in it: his designations, his empty seats, the points already banked
+    this_week = None
+    if bracket:
+        this_week = {t: win_lu if t == my_id else week_lineup(t)[0] for g in bracket if g[1] is not None for t in g if t in by_team}
+        this_week = {t: (lu.mu, lu.var) for t, lu in this_week.items()}
+    odds = simulate(ids, records, strength, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket, this_week=this_week)
+    # my odds of playing each playoff week left, once there is a bracket (None before: the weights use `playoff_pct`)
+    my_play = (odds.get(my_id) or {}).get("play_pct")
+    play_pct = {week + i: v for i, v in enumerate(my_play[:weeks_remaining])} if my_play and status != "out" else None
 
     def title_deltas(st2: dict, rid: int) -> tuple[float, float]:
         """Title-odds change for me and the rival if the rosters were as `st2` prices them.
@@ -279,7 +296,7 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         Common random numbers: the re-sim uses the baseline's seed and draw count, so the two runs see the same
         scores and a null trade reads exactly 0.0; the delta is the trade, not seed noise (a 1500-draw re-sim on a
         different seed used to read up to +-1.5 title points with no trade at all)."""
-        o2 = simulate(ids, records, st2, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket)
+        o2 = simulate(ids, records, st2, remaining, s["playoff_team_count"], n_rounds, n=sims, bracket=bracket, this_week=this_week)
         return (round(float(o2[my_id]["title_pct"] - odds[my_id]["title_pct"]), 1),
                 round(float(o2[rid]["title_pct"] - odds[rid]["title_pct"]), 1))
 
@@ -325,6 +342,8 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
     my_ctx = season_ctx.with_odds(s["reg_season_weeks"], playoff_by_team.get(my_id))
     playoff_weight = {"weeks": sorted(my_ctx.playoff_weeks), "weight": my_ctx.playoff_weight,
                       "playoff_pct": playoff_by_team.get(my_id), "mult": TITLE_RUN_MULT}
+    if play_pct:
+        playoff_weight["by_week"] = {str(t): week_weight(t, my_ctx.playoff_weeks, None, play_pct) for t in play_pct}
     by_id = {p.espn_id: p for ps in by_team.values() for p in ps}
     # The trade deadline closes the scan: the offers Dustin could still send are none.
     deadline_ms = int(s.get("trade_deadline_ms") or 0)
@@ -345,7 +364,7 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         cut = {d["name"] for d in c.get("drops") or []}
         new_mine = [p for p in mine if p.espn_id not in give and p.name not in cut] + get
         new_theirs = [p for p in by_team[rid] if p.name not in c["get"]] + [p for p in mine if p.espn_id in give]
-        st2 = dict(strength); st2[my_id] = lineup_strength(new_mine, slots); st2[rid] = lineup_strength(new_theirs, slots)
+        st2 = dict(strength); st2[my_id] = season_strength(new_mine); st2[rid] = season_strength(new_theirs)
         apply_title_delta(c, *title_deltas(st2, rid))
 
     # hurt players: IR / trade / drop / hold, from the waiver and trade results above. The IR-slot memory is noted
@@ -357,9 +376,9 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         ir_events = note_ir_roster(ir_moves, snap["ref"]["name"], [{"espn_id": p.espn_id, "name": p.name, "slot": p.slot} for p in mine],
                                    now_dt.date())
         ir_mem = ir_memory(ir_moves, snap["ref"]["name"], now_dt.date())
-    injuries = decide_injuries(mine, slots, week, weeks_remaining, s["reg_season_weeks"], me_odds.get("playoff_pct"),
+    injuries = decide_injuries(mine, slots, week, weeks_remaining, s["reg_season_weeks"], None if status == "out" else me_odds.get("playoff_pct"),
                                s.get("ir_slots", 0), waivers, trades, values,
-                               {p.espn_id for ps in win_lu.assignment.values() for p in ps}, repl, cuffs, ir_mem) if my_id else []
+                               {p.espn_id for ps in win_lu.assignment.values() for p in ps}, repl, cuffs, ir_mem, play_pct) if my_id else []
 
     # bench spots already open (a drop made, nobody added): name who fills each one, after the hurt-player rows.
     # `mine` is the roster after any accepted trade; the bodies ESPN counts today are the ones before it, and a spot
@@ -423,7 +442,7 @@ def analyze_league(snap: dict, xw: Crosswalk, fp_index: dict, inj: dict, trendin
         cut = {d["name"] for d in ev.get("drops") or []}
         new_mine = [p for p in mine if p.espn_id not in {g.espn_id for g in give} and p.name not in cut] + get
         new_theirs = [p for p in by_team.get(rid, []) if p.espn_id not in {g.espn_id for g in get}] + give
-        st2 = dict(strength); st2[my_id] = lineup_strength(new_mine, slots); st2[rid] = lineup_strength(new_theirs, slots)
+        st2 = dict(strength); st2[my_id] = season_strength(new_mine); st2[rid] = season_strength(new_theirs)
         ev["my_title_delta"], ev["their_title_delta"] = title_deltas(st2, rid)
         incoming.append({**base, **ev})
     incoming.sort(key=lambda t: t.get("proposed_ts") or 0, reverse=True)

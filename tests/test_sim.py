@@ -54,3 +54,23 @@ def test_a_live_bracket_is_played_as_it_stands():
     # a bye is a round not played, and the bye meets the neighbor's winner
     b = simulate(ids, rec, strength, [], playoff_teams=4, playoff_rounds=3, n=4000, bracket=[(1, None), (2, 3)])
     assert abs(b[1]["title_pct"] - 50) < 3.0 and abs(b[2]["title_pct"] - 25) < 3.0
+
+
+def test_the_bracket_says_how_likely_each_round_is_played():
+    """A bye round is not played, the round after it is certain, and the final waits on the semi."""
+    ids = [1, 2, 3, 4, 5]
+    rec = {t: (8, 6, 0.0) for t in ids}
+    r = simulate(ids, rec, {t: (100, 200) for t in ids}, [], playoff_teams=4, playoff_rounds=3, n=4000,
+                 bracket=[(1, None), (2, 3), (4, None), (5, None)])
+    assert r[1]["play_pct"][:2] == [0.0, 100.0] and abs(r[1]["play_pct"][2] - 50) < 3.0
+    assert r[2]["play_pct"][0] == 100.0 and abs(r[2]["play_pct"][1] - 50) < 3.0 and abs(r[2]["play_pct"][2] - 25) < 3.0
+
+
+def test_a_lead_this_week_moves_the_title_odds_and_only_this_round():
+    ids = [1, 2, 3, 4]
+    rec = {t: (8, 6, 0.0) for t in ids}
+    kw = dict(playoff_teams=4, playoff_rounds=2, n=4000, bracket=[(1, 4), (2, 3)])
+    even = simulate(ids, rec, {t: (100, 200) for t in ids}, [], **kw)
+    up = simulate(ids, rec, {t: (100, 200) for t in ids}, [], this_week={1: (140, 10), 4: (90, 10)}, **kw)
+    assert abs(even[1]["title_pct"] - 25) < 3.0
+    assert up[4]["title_pct"] == 0.0 and up[1]["play_pct"] == [100.0, 100.0] and abs(up[1]["title_pct"] - 50) < 3.0
