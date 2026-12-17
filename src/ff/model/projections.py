@@ -117,6 +117,7 @@ class PlayerProj:
     mu_ros_active: float | None = None  # per-game expectation when he plays; defaults to mu_ros
     return_week: int | None = None      # first matchup week he is back, None if not out or not back this season
     bye_weeks: list[int] = field(default_factory=list)  # NFL bye weeks for his team (one, normally); [] when unknown
+    kickoff: str | None = None    # this week's kickoff, ISO (`clock.apply_clock`, off the scoreboard line); None when unknown
 
     def __post_init__(self):
         if self.mu_ros_active is None:

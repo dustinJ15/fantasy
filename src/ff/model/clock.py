@@ -6,7 +6,7 @@ players who played Sunday. A player is locked when the kickoff (from the ESPN sc
 in/post, or they already have points."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from .projections import PlayerProj
@@ -32,6 +32,12 @@ def kickoff_day(line: dict | None) -> str | None:
     return ko.astimezone(SCHEDULE_TZ).strftime("%a") if ko is not None else None
 
 
+def game_date(kickoff: str | None) -> date | None:
+    """The Eastern calendar day of an ISO kickoff, None when unknown."""
+    ko = _kickoff({"kickoff": kickoff})
+    return ko.astimezone(SCHEDULE_TZ).date() if ko is not None else None
+
+
 def game_phase(line: dict | None, actual: float, now: datetime) -> str:
     """'pre' | 'in' | 'post' for one player's NFL game this week."""
     st = (line or {}).get("state")
@@ -54,6 +60,7 @@ def apply_clock(players: list[PlayerProj], rows: list[dict], lines: dict, now: d
     for p in players:
         if p.bye:
             continue
+        p.kickoff = (lines.get(p.team) or {}).get("kickoff")
         ph = game_phase(lines.get(p.team), actual_by_id.get(p.espn_id, 0.0), now)
         if ph == "pre":
             continue

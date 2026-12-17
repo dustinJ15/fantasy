@@ -1,4 +1,5 @@
 from ff.model.lineup import EMPTY_SLOT, compare, optimize, win_prob
+from tests.conftest import P
 
 
 def test_win_prob_symmetry():
@@ -212,3 +213,45 @@ def test_a_hold_at_one_slot_does_not_hold_a_real_upgrade_at_another(roster, slot
     assert d["slots"]["QB"] == ["Caleb Williams"]
     assert "RB3" in d["bench"] and {"WR4", "WR2"} <= {n for ns in d["slots"].values() for n in ns}
     assert [h["name"] for h in L.held] == ["Caleb Williams"]
+
+
+# ---------- the flex waits for the later game ----------
+
+THU, SAT, SUN, MON = "2026-12-18T01:15Z", "2026-12-19T22:00Z", "2026-12-20T18:00Z", "2026-12-22T01:15Z"
+
+
+def _rb_flex(*rows):
+    """(name, kickoff, slot today) RBs for two RB seats and a flex."""
+    out = []
+    for i, (name, ko, slot) in enumerate(rows):
+        p = P(i + 1, name, "RB", 15 - i)
+        p.kickoff, p.slot = ko, slot
+        out.append(p)
+    return out
+
+
+def _names(lu):
+    return {s: [p.name for p in ps] for s, ps in lu.assignment.items()}
+
+
+def test_a_thursday_player_does_not_sit_in_the_flex():
+    """L2, week 15 2026: Hampton (Thursday night) in the flex, Hubbard and Taylor (Sunday) at RB."""
+    slots = {"RB": 2, "RB/WR/TE": 1}
+    rbs = _rb_flex(("Hubbard", SUN, "RB"), ("Taylor", SUN, "RB"), ("Hampton", THU, "RB/WR/TE"))
+    rbs[1].p_zero = 0.15   # the tie on the day goes to the one more likely to need replacing
+    lu = optimize(rbs, slots, objective="ev")
+    assert _names(lu) == {"RB": ["Hubbard", "Hampton"], "RB/WR/TE": ["Taylor"]}
+    assert lu.late_flex == [{"name": "Hampton", "day": "Thu", "for": "Taylor"}]
+    assert optimize(rbs, slots, objective="ev").mu == lu.mu
+
+
+def test_the_flex_is_left_alone_when_moving_him_buys_nothing():
+    slots = {"RB": 2, "RB/WR/TE": 1}
+    for flex, others in ((SUN, MON), (THU, THU), (SAT, THU), (None, SUN), (THU, None)):
+        rbs = _rb_flex(("A", others, "RB"), ("B", others, "RB"), ("C", flex, "RB/WR/TE"))
+        lu = optimize(rbs, slots, objective="ev")
+        assert _names(lu)["RB/WR/TE"] == ["C"] and lu.late_flex == [], (flex, others)
+    # already locked in the flex: ESPN will not move him
+    rbs = _rb_flex(("A", SUN, "RB"), ("B", SUN, "RB"), ("C", THU, "RB/WR/TE"))
+    rbs[2].locked = True
+    assert _names(optimize(rbs, slots, objective="ev"))["RB/WR/TE"] == ["C"]
