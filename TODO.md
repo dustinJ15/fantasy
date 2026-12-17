@@ -52,6 +52,9 @@ Rules that hold for every item: read-only against ESPN; code owns numbers, Claud
   turn the backstop poller on (`gh workflow enable trade-poll.yml`; the deadlines of 2026 are past). Done when: Executions shows a
   completed `checkForTradeOffers` every minute.
 ## Tier D — where real edge would come from (after Tier A)
+  Also edit the "FF trade offer" routine's prompt: it says "No git commits", which blocks the skill's step 6 (the record
+  that stops a second email for one offer); make it "No git commits except the one in step 6". Then send one test offer
+  end to end: one email, its id under `data/projlog/alerted/` on the `projlog` branch, and no second fire from the poller.
 
 **D14, D15, D16, D18 and D21 rest on tables built with the wrong prior** (until 2026-12-16 `proj_season` was read as a
 preseason total over 17; it is the points left on the pull day). Re-run the tables on a version-3 replay before ruling on
