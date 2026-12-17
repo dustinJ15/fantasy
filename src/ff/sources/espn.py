@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from types import SimpleNamespace
 from typing import Any
 
 from espn_api.football import League
-from espn_api.football.constant import POSITION_MAP
+from espn_api.football.constant import POSITION_MAP, PRO_TEAM_MAP
 from espn_api.football.player import Player
 from espn_api.requests.espn_requests import ESPNAccessDenied, ESPNInvalidLeague
 
@@ -15,6 +16,8 @@ COOKIE_HELP = (
     "ESPN cookies missing or expired. See scripts/setup_cookies.md, then put ESPN_S2 and SWID in .env."
 )
 
+# The NFL regular season's last week: what ESPN's projected total runs through.
+NFL_WEEKS = 18
 # Slots that hold starters. Everything else (BE, IR, '' ) is not a lineup slot.
 NON_STARTER = {"BE", "IR", ""}
 # `rosterSettings.positionLimits` is keyed by defaultPositionId, a different id space from the lineup slots in
@@ -182,7 +185,8 @@ class PlayerRow:
     injury_status: str | None
     proj_week: float
     actual_week: float
-    proj_season: float              # ESPN's full-season total (a static preseason-style figure, not "remaining")
+    proj_season: float              # ESPN's projected points for the games he has LEFT; it shrinks every week (see `games_left`)
+    proj_games_left: int            # the NFL games `proj_season` covers; no default, so a row builder cannot forget it
     percent_owned: float
     pos_rank: int | None
     bye: bool
@@ -211,6 +215,23 @@ def bye_weeks(p) -> list[int]:
     return missing if len(missing) <= 2 else []
 
 
+def games_left(week: int, byes: list[int]) -> int:
+    """The NFL games from `week` on, byes out: what ESPN's `projected_total_points` is spread over. The total is the
+    points still to come, not a full season's (2026-12-16, week 15: 4.0 times the weekly projection for rostered and
+    free agents alike; St. Brown's read 246.2 on 2026-10-08 and 74 ten weeks later)."""
+    return max(sum(1 for w in range(week, NFL_WEEKS + 1) if w not in byes), 1)
+
+
+def team_byes(league: League) -> dict[str, list[int]]:
+    """NFL team -> its bye weeks. `League.free_agents` returns BoxPlayers, which carry no schedule, so a free agent's
+    byes come from his team. Empty when the schedule cannot be read (no byes known, as before)."""
+    try:
+        sched = league._get_all_pro_schedule()
+    except Exception:
+        return {}
+    return {PRO_TEAM_MAP[tid]: bye_weeks(SimpleNamespace(schedule=games)) for tid, games in sched.items() if tid in PRO_TEAM_MAP}
+
+
 def _status(p) -> str | None:
     """espn-api's json_parsing returns [] for a missing key, which D/ST rows always hit; that is not a designation."""
     st = getattr(p, "injuryStatus", None)
@@ -233,7 +254,7 @@ def roster_rows(league: League, week: int) -> list[PlayerRow]:
                 injury_status=_status(p),
                 proj_week=_week_stat(p, week, "projected_points"),
                 actual_week=_week_stat(p, week, "points"),
-                proj_season=p.projected_total_points,
+                proj_season=p.projected_total_points, proj_games_left=games_left(week, bye_weeks(p)),
                 percent_owned=p.percent_owned, pos_rank=p.posRank,
                 bye=(str(week) not in p.schedule) if p.schedule else False,
                 injured=bool(getattr(p, "injured", False)), ir_eligible_raw="IR" in p.eligibleSlots,
@@ -291,19 +312,23 @@ def player_universe(league: League, week: int, size: int = UNIVERSE_LIMIT) -> li
 
 
 def free_agent_rows(league: League, week: int, size: int = 300) -> list[PlayerRow]:
+    """The wire. The season so far (`actual_season`, `games_played`) and the byes ride along as on a rostered row:
+    until 2026-12-16 they did not, and every free agent was priced as if he had never played (`docs/failures.md`)."""
     rows = []
-    wstat = waiver_statuses(league, week, size)
+    wstat, byes_by_team = waiver_statuses(league, week, size), team_byes(league)
     for p in league.free_agents(week=week, size=size):
+        byes = byes_by_team.get(p.proTeam, [])
         rows.append(PlayerRow(
             espn_id=p.playerId, name=p.name, pos=p.position, team=p.proTeam,
             eligible=[s for s in p.eligibleSlots if s not in NON_STARTER],
             slot="FA", fantasy_team_id=None, injury_status=_status(p), waiver_status=wstat.get(p.playerId),
             proj_week=_week_stat(p, week, "projected_points"),
             actual_week=_week_stat(p, week, "points"),
-            proj_season=p.projected_total_points,
+            proj_season=p.projected_total_points, proj_games_left=games_left(week, byes),
             percent_owned=p.percent_owned, pos_rank=p.posRank,
-            bye=(str(week) not in p.schedule) if p.schedule else False,
+            bye=week in byes, bye_weeks=byes,
             injured=bool(getattr(p, "injured", False)), ir_eligible_raw="IR" in p.eligibleSlots,
+            actual_season=float(getattr(p, "total_points", 0) or 0), games_played=games_played(p),
         ))
     return rows
 

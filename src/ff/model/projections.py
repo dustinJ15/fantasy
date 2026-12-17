@@ -40,10 +40,12 @@ MULTI_WEEK = {"INJURY_RESERVE": 4, "IR": 4, "PUP": 4, "NA": 1, "DNR": 1, "COV": 
 SLEEPER_ROSTER_MULTI_WEEK = {"Injured Reserve": 4, "Physically Unable to Perform": 4, "Non Football Injury": 4}
 ACTIVE_STATUSES = (None, "", "ACTIVE", "NORMAL")
 
-# ESPN's `proj_season` is a full-season total, so its per-game reading is over the NFL's 17 games, never over the
-# weeks left in the fantasy season (that read 18.9 a game for a 14.5-a-game receiver in week 5 and grew every week).
+# ESPN's `proj_season` is the points a player has still to score, so its per-game reading is over the NFL games he has
+# left (`proj_games_left` on the row, `espn.games_left`). It was read as a full-season total over 17 from 2026-10-08 to
+# 2026-12-16, which by week 15 priced every free agent at about a quarter of his level. NFL_GAMES is the divisor for a
+# row that names no games left: a whole season's total (the demo, the synthetic replays).
 NFL_GAMES = 17
-# The preseason season total is a prior on a player's level that his own games replace: full weight before his first
+# ESPN's projected total (called the preseason total in the notes below, which read it that way) is a prior on a player's level that his own games replace: full weight before his first
 # game, gone after this many. A body ESPN gave no preseason total (`proj_season` 0: a kicker, a D/ST, the backup who
 # became a starter) takes this week's matchup-neutral number as the prior instead (`level_prior`, D13): without one his
 # level was his last game or two (19.5 a game after one 25-point game, 11.2 for the same games with a prior), which put
@@ -380,7 +382,7 @@ def blend(row: dict, fp: dict | None, sleeper: dict | None, weeks_remaining: int
     # `espn_pg` is the same arithmetic on ESPN's own numbers, opportunity left out: what a rival's app shows him.
     games = int(row.get("games_played") or 0)
     ytd_pg = float(row.get("actual_season") or 0) / games if games > 0 else None
-    prior_pg = float(row.get("proj_season") or 0) / NFL_GAMES or None
+    prior_pg = float(row.get("proj_season") or 0) / int(row.get("proj_games_left") or NFL_GAMES) or None
     # the prior `season_pg` fades: ESPN's preseason total per game, else this week's matchup-neutral number (D13), else
     # nothing (a body with no total projected at zero this week: his own games alone, as before)
     level_prior = prior_pg or (mu_neutral if mu_neutral > 0 else None)
@@ -391,6 +393,12 @@ def blend(row: dict, fp: dict | None, sleeper: dict | None, weeks_remaining: int
     espn_level = season_pg(ytd_pg, games, espn_prior)
     mu_ros_active = per_game(level, mu_neutral, plays)
     espn_pg = per_game(espn_level, espn_pts, plays) if espn_level is not None else None
+    # No source projects him this week, ESPN has nothing for him the rest of the way, and no tag or timeline says he is
+    # hurt: he has lost the job (a benched QB, a back who played three games in September). His season average is history.
+    # A `weeks_out` or `ros_mult` override says the research knows better.
+    if not (designated or {"weeks_out", "ros_mult"} & ov.keys() or row.get("bye") or mu_neutral > 0 or prior_pg) and games > 0:
+        mu_ros_active = espn_pg = 0.0
+        flags.append("no-role")
     if abs(opp_mult - 1.0) >= 0.05:
         flags.append(f"opp:x{opp_mult:.2f}")
     if "p_zero" in ov and not row.get("bye"):
@@ -431,7 +439,7 @@ def blend(row: dict, fp: dict | None, sleeper: dict | None, weeks_remaining: int
                  "ytd_pg": round(ytd_pg, 2) if ytd_pg is not None else None, "games_played": games,
                  # this week's blend before the matchup (the opponent, the wind): the rest of the season's input
                  "mu_neutral": round(mu_neutral, 2),
-                 # ESPN's preseason total per NFL game; None when ESPN gave him no total. `prior_src` says what
+                 # ESPN's projected total per NFL game left; None when ESPN gave him no total. `prior_src` says what
                  # `season_pg` faded: that total (`season`), this week's number in its place (`week`, D13), or nothing
                  "prior_pg": round(prior_pg, 2) if prior_pg else None,
                  "prior_src": "season" if prior_pg else ("week" if level_prior else None),

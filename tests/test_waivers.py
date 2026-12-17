@@ -209,6 +209,26 @@ def test_free_agent_rows_carry_the_pool_status_by_player_id():
     assert rows["Claim Guy"].slot == "FA" and rows["Claim Guy"].fantasy_team_id is None
 
 
+def test_free_agent_rows_carry_the_season_so_far_and_the_byes():
+    """Until 2026-12-16 these fields stayed at their defaults for all 300 free agents in every league, so the wire was
+    priced as if nobody on it had played a game. Stafford's numbers that day."""
+    def fa(pid, name, team):   # a BoxPlayer: no schedule of his own
+        return SimpleNamespace(playerId=pid, name=name, position="QB", proTeam=team, eligibleSlots=["QB", "BE"], injuryStatus="ACTIVE",
+                               stats={10: {"projected_points": 15.9, "points": 0.0}}, projected_total_points=46.6, total_points=181.5,
+                               avg_points=13.96, percent_owned=71.6, posRank=20, schedule={}, injured=False)
+    lg = _pool_league([])
+    weeks = lambda byes: {str(w): [{}] for w in range(1, 19) if w not in byes}  # noqa: E731
+    lg._get_all_pro_schedule = lambda: {14: weeks([11]), 2: weeks([10])}
+    lg.free_agents = lambda week, size: [fa(1, "Stafford", "LAR"), fa(2, "On Bye", "BUF")]
+    a, b = espn.free_agent_rows(lg, 10)
+    assert (a.actual_season, a.games_played, a.bye_weeks, a.bye, a.proj_games_left) == (181.5, 13, [11], False, 8)
+    assert (b.bye_weeks, b.bye, b.proj_games_left) == ([10], True, 8)
+
+
+def test_games_left_runs_through_the_nfl_season_byes_out():
+    assert espn.games_left(1, [7]) == 17 and espn.games_left(15, [7]) == 4 and espn.games_left(5, [7]) == 13
+
+
 # ---------- the row wording ----------
 
 def _waiver(name, pos="RB", d_week=0.0, d_start=0.0, on_waivers=False, bid=0, streamer=False):

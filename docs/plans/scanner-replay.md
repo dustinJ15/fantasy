@@ -58,7 +58,10 @@ and the acceptance half with the chart missing. That is the half that can be gra
 rival would have said yes has no truth in a replay (ESPN's `mTransactions2` history does carry the trades rivals made
 among themselves, a later step if the acceptance score ever needs grading).
 
-## The replay file, version 2
+## The replay file, version 3
+
+Version 3 (2026-12-16) adds `proj_games_left` per player: `proj_season` is ESPN's points still to come on the pull day, not
+a preseason total, so it is read over the games left then. Below, "the preseason total" is that number.
 
 `pull_replay` adds `players`, the universe: one row per player in the ownership-sorted `kona_player_info` pull (the
 whole list, about 1050 players at `limit` 1500: every player rostered in any week plus the wire, the probe below),

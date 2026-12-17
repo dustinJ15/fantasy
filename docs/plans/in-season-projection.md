@@ -13,6 +13,10 @@ For an agent touching the rest-of-season level (`season_pg`, `per_game`, `opport
 A1 fixture (St. Brown on 2026-10-08) with his usage reconstructed from the public box scores; nothing here needed a
 live pull, the arithmetic is the test.
 
+**Corrected 2026-12-16:** `proj_season` is ESPN's points *still to come*, not a full-season total (246.2 for St. Brown on
+2026-10-08 was 13 games of 18.9). `blend` now divides it by the NFL games left (`espn.games_left`); read "/ 17" and "14.5
+a game" below as the mistake they record. Free agents also carry their season so far since that date.
+
 ## The number, in one line
 
 `mu_ros_active`, the per-game expectation when he plays, is

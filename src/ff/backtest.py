@@ -54,7 +54,7 @@ from .model.waivers import CLAIM_WORTHY_PPW, rank_free_agents
 from .sources import espn
 
 REPLAY_DIR = DATA_DIR / "replay"
-REPLAY_VERSION = 2
+REPLAY_VERSION = 3
 # Reliability bins over P(win): ten of 10 points each. A season of one league is ~80 matchups, three leagues ~250,
 # so the middle bins hold 30-50 each and the tails a handful; the table prints n so a thin bin is read as thin.
 BINS = 10
@@ -104,14 +104,15 @@ def _first_kickoff(lineup: list) -> str | None:
 TOTAL_ZEROED_STATUSES = ("INJURY_RESERVE", "OUT")
 
 
-def _universe_row(p) -> dict:
+def _universe_row(p, pull_week: int | None = None) -> dict:
     """One player of the universe pull, as the replay keeps him. `p` is an espn-api Player from `espn.player_universe`
     (or anything with the same attributes): `stats[period]` carries `projected_points` (ESPN's number before that
     period's kickoff, the box score's) and `points` (the final) for every period the season has played; period 0 is
-    the season row, whose `projected_points` is the static preseason total the live scan fades (`proj_season`), zero
+    the season row, whose `projected_points` is the total still to come on the pull day (`proj_season`, over the
+    `proj_games_left` from `pull_week` on: today's read on him, not week w's, a leak the prior tables carry), zero
     for a player ESPN never projected and, on the pull day, for one it lists on IR or Out (`total_zeroed`: the
     total he had is not in the archive, so the prior tables set him aside rather than read him as the D13 body)."""
-    weeks = {}
+    weeks, byes = {}, espn.bye_weeks(p)
     for per, st in (p.stats or {}).items():
         if int(per) < 1:
             continue
@@ -126,15 +127,15 @@ def _universe_row(p) -> dict:
             "eligible": [s for s in p.eligibleSlots if s not in espn.NON_STARTER],
             "proj_season": round(float(getattr(p, "projected_total_points", 0) or 0.0), 2),
             "total_zeroed": not float(getattr(p, "projected_total_points", 0) or 0.0) and str(getattr(p, "injuryStatus", None) or "").upper() in TOTAL_ZEROED_STATUSES,
-            "bye_weeks": espn.bye_weeks(p), "weeks": weeks}
+            **({"proj_games_left": espn.games_left(pull_week, byes)} if pull_week else {}), "bye_weeks": byes, "weeks": weeks}
 
 
-def universe(players: list, rostered: set[int]) -> tuple[dict[int, dict], int, int]:
+def universe(players: list, rostered: set[int], pull_week: int | None = None) -> tuple[dict[int, dict], int, int]:
     """The universe as the replay keeps it: espn_id -> `_universe_row` for every pulled player with a `stats` block,
     the size of the pull, and how many of `rostered` (everyone on any replayed week's roster) it does not hold. A
     player with no `stats` block at all (the probe found one, a season-long 0.0 on a bench) has neither the season
     total nor a period, so he is left out and counted: the scan prices him from his box-score rows alone."""
-    out = {int(p.playerId): _universe_row(p) for p in players if p.stats}
+    out = {int(p.playerId): _universe_row(p, pull_week) for p in players if p.stats}
     return out, len(players), sum(pid not in out for pid in rostered)
 
 
@@ -175,7 +176,7 @@ def pull_replay(ref: LeagueRef, league, season: int, weeks: list[int] | None = N
             continue   # not played yet
         out_weeks.append({"week": w, "first_kickoff": _first_kickoff(players), "matchups": matchups})
     rostered = {r["espn_id"] for wk in out_weeks for m in wk["matchups"] for r in m["home_roster"] + m["away_roster"]}
-    uni, size, missing = universe(espn.player_universe(league, league.current_week), rostered)
+    uni, size, missing = universe(espn.player_universe(league, league.current_week), rostered, league.current_week)
     return {"version": REPLAY_VERSION, "season": season, "league": ref.name, "pulled": (today or date.today()).isoformat(),
             "settings": {"name": s.name, "team_count": s.team_count, "lineup_slots": s.lineup_slots, "ppr": s.ppr,
                          "reg_season_weeks": s.reg_season_weeks, "playoff_weeks": s.playoff_weeks,
@@ -194,12 +195,12 @@ def save_replay(rep: dict) -> Path:
 
 def load_replay(path: str | Path) -> dict:
     """The replay file back as `pull_replay` built it: JSON strings the `players` keys and each player's `weeks`
-    keys, so both come back as ints. A version-1 file (no universe) is refused; the box-score half is unchanged, so
+    keys, so both come back as ints. An older file is refused; the box-score half is unchanged, so
     `ff replay-pull` again is the whole fix."""
     rep = json.loads(Path(path).read_text())
     if rep.get("version") != REPLAY_VERSION:
         raise SystemExit(f"{path}: replay version {rep.get('version')}, this code reads {REPLAY_VERSION} "
-                         f"(version 2 added the player universe); re-run `ff replay-pull`")
+                         f"(version 2 added the player universe, 3 the games its totals cover); re-run `ff replay-pull`")
     rep["players"] = {int(pid): {**row, "weeks": {int(w): v for w, v in row["weeks"].items()}} for pid, row in rep["players"].items()}
     return rep
 
@@ -442,7 +443,7 @@ def pool_row(player: dict, week: int) -> dict:
 
 def replay_proj(row: dict, universe: dict[int, dict], week: int, weeks_remaining: int, team_id: int | None = None) -> PlayerProj:
     """The week-w box-score row (or `pool_row`) as the live scan would have priced him: `blend` with ESPN as the only
-    source and the rest-of-season inputs the universe keeps (`proj_season` the preseason total, `actual_season` and
+    source and the rest-of-season inputs the universe keeps (`proj_season` over `proj_games_left`, `actual_season` and
     `games_played` over periods 1..w-1, `bye_weeks`). A player the universe does not reach is priced from the row alone
     (this week's number, no prior). ESPN's zero on a game week is a player it knew was out: a certain zero this week
     and out this one week (`weeks_out` 1), healthy from the next, since the archive keeps no designation; the
@@ -451,7 +452,7 @@ def replay_proj(row: dict, universe: dict[int, dict], week: int, weeks_remaining
     pts, games = season_to_date(u, week)
     r = {"espn_id": row["espn_id"], "name": row["name"], "pos": row["pos"], "team": row.get("team"), "eligible": list(row["eligible"]),
          "slot": row.get("slot") or "", "fantasy_team_id": team_id, "injury_status": None, "proj_week": row["proj"],
-         "proj_season": (u or {}).get("proj_season") or 0.0, "actual_season": pts, "games_played": games,
+         "proj_season": (u or {}).get("proj_season") or 0.0, "proj_games_left": (u or {}).get("proj_games_left"), "actual_season": pts, "games_played": games,
          "percent_owned": 0.0, "pos_rank": None, "bye": bool(row.get("bye")), "bye_weeks": list((u or {}).get("bye_weeks") or [])}
     zero = row["proj"] <= 0 and not row.get("bye")
     ov = {str(row["espn_id"]): {"weeks_out": 1}} if zero else None
@@ -1082,7 +1083,7 @@ def fitted_week(u: dict, week: int, inp: FitInputs) -> dict | None:
     ytd = pts / games if games else None
     usage = inp.usage.get(week, {}).get(inp.gsis.get(u["espn_id"], ""))
     opp_mult = opportunity_mult(pos, usage) if ytd is not None else 1.0
-    prior = (u.get("proj_season") or 0.0) / NFL_GAMES or None
+    prior = (u.get("proj_season") or 0.0) / (u.get("proj_games_left") or NFL_GAMES) or None
     level = season_pg(ytd * opp_mult if ytd is not None else None, games, prior)
     if level is None:
         return None
