@@ -31,7 +31,9 @@ every session needs. Trigger ids, the env id, routine URLs and the recipient add
   is a marker only: ESPN's subject is identical every time, so proposals thread together and the id record, not the label,
   decides what is new. The trigger id and fire token live only in the script's Script Properties (nothing in the repo).
   Backstop: `.github/workflows/trade-poll.yml` runs `ff incoming --new-since 6h` in season, dedupes by offer id via
-  `actions/cache`, and fires the same routine. The cron asks for hourly but GitHub delivers roughly every 3h on a quiet
+  `actions/cache` (its own fires) and by the ids the routine has emailed (`scripts/trade_alerts.py`: one file per id in
+  `data/projlog/alerted/` on the `projlog` branch, written after the send, so a run that died before its email is fired
+  again), leaves an offer under 30 minutes old to the doorbell, and fires the same routine. The cron asks for hourly but GitHub delivers roughly every 3h on a quiet
   repo, so the window is deliberately wider than the cadence; overlap is free because ids are deduped. Whether a
   scheduled run polls is `scripts/trade_poll_gate.py` (stdlib, Denver time, `tests/test_trade_poll_gate.py`): Sep-Jan,
   every weekday, every hour but 1-5 AM Denver, so an evening offer is seen within the cadence instead of waiting for

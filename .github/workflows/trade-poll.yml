@@ -4,7 +4,8 @@
 # routine within a minute of ESPN's "Trade Proposal" email. This workflow is the backstop in case the
 # doorbell is silent: it asks ESPN for recently proposed offers and fires the same routine for any offer id
 # it has not fired before (ids are persisted with actions/cache, so a wide window never causes duplicate
-# emails). The morning briefing is the final net: it lists every still-pending offer.
+# emails) and the routine has not emailed about (scripts/trade_alerts.py, off the projlog
+# branch). The morning briefing is the final net: it lists every still-pending offer.
 #
 # The schedule is a plain hourly cron; the in-season / quiet-hours gate is scripts/trade_poll_gate.py (Denver
 # time, tested in tests/test_trade_poll_gate.py), because GitHub rejects month/day lists mixed with ranges and its
@@ -66,19 +67,15 @@ jobs:
         run: |
           uv run ff incoming --json --new-since "${{ github.event.inputs.window || '6h' }}" > all.json
           touch seen_ids.txt
-          python3 - <<'PY'
-          import json
-          seen = {l.strip() for l in open("seen_ids.txt") if l.strip()}
-          offers = json.load(open("all.json"))
-          new = [o for o in offers if str(o.get("id")) not in seen]
-          json.dump(new, open("new.json", "w"))
-          print(f"{len(offers)} offer(s) in window, {len(new)} not yet fired")
-          for o in new:
-              print(json.dumps(o))
-          PY
+          # The ids the routine has emailed. Unreadable is not a reason to miss an offer: a second email beats none.
+          bash scripts/projlog_push.sh --restore || echo "could not read the emailed offers, going on without them"
+          python3 scripts/trade_alerts.py new all.json --fired seen_ids.txt --grace-min "$GRACE_MIN" > new.json
+          cat new.json
           echo "count=$(python3 -c 'import json;print(len(json.load(open("new.json"))))')" >> "$GITHUB_OUTPUT"
         env:
           NFLREADPY_TIMEOUT: '120'
+          # a scheduled poll leaves an offer this young to the doorbell's run; a manual one takes everything
+          GRACE_MIN: ${{ github.event_name == 'schedule' && '30' || '0' }}
       - name: Fire the trade-offer routine
         if: steps.gate.outputs.run == 'true' && steps.look.outputs.count != '0'
         run: |
