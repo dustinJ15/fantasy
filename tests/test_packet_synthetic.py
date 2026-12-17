@@ -426,6 +426,34 @@ def test_knocked_out_of_the_playoffs_reads_as_out(monkeypatch):
     assert gone["idle"] is True and "no game this week" in _card(gone)[0]
 
 
+def test_knocked_out_the_card_is_the_lineup_and_nothing_to_claim(monkeypatch):
+    """A consolation team still got "swap in this kicker" (2026-12-16): nothing left there is worth a claim."""
+    monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
+    W, C = "WINNERS_BRACKET", "WINNERS_CONSOLATION_LADDER"
+    blk = analyze_league(_playoffs([(2, 3, W), (4, 5, W), (1, 6, C)]), FakeXW(), {}, {}, {}, {}, sims=100)
+    blk["waivers"] = [{**blk["waivers"][0], "name": "Wire Kicker", "pos": "K", "streamer": True, "delta_week": 5.0, "claimed": False}]
+    assert any(x["kind"] in ("stream", "cover") for x in report.todos({**blk, "playoff_status": "alive"}))
+    rows = report.todos(blk)
+    assert [x["kind"] for x in rows] == ["trade_in", "lineup"]   # the fixture's open offer still wants an answer
+    rows = rows[1:]
+    assert "out of the playoffs" in rows[0]["detail"][-1]
+
+
+def test_a_one_week_injury_on_a_bye_costs_nothing(monkeypatch):
+    """The bye week weighs nothing, so a starter out only this week keeps his full rest-of-season number."""
+    monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
+    W = "WINNERS_BRACKET"
+    snap = _playoffs([(1, None, W), (2, 3, W)])
+    snap["settings"]["matchup_periods"] = {w: [w] for w in range(1, 18)}
+    hurt = next(r for r in snap["roster"] if r["fantasy_team_id"] == 1 and r["pos"] == "WR")
+    hurt["injury_status"] = "OUT"
+    blk = analyze_league(snap, FakeXW(), {}, {}, {}, {}, sims=200)
+    p = next(r for r in blk["roster"] if r["espn_id"] == hurt["espn_id"])
+    assert p["weeks_out"] == 1 and p["mu_ros"] == p["mu_ros_active"] > 0
+    by = blk["playoff_weight"]["by_week"]
+    assert by["15"] == 0.0 and by["16"] == 1.5 and "15 ×0.0, 16 ×1.5" in report.playoff_weight_note(blk)
+
+
 def test_the_regular_season_has_no_bracket(monkeypatch):
     monkeypatch.setattr("ff.packet.fantasycalc.by_espn_id", lambda **kw: {})
     blk = analyze_league(make_snapshot(), FakeXW(), {}, {}, {}, {}, sims=100)

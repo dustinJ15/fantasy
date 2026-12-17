@@ -11,7 +11,7 @@ same number), and the result is in points per week so nothing downstream changes
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .projections import PlayerProj
 
@@ -36,9 +36,12 @@ def playoff_week_set(week: int, weeks_remaining: int, reg_season_weeks: int | No
     return frozenset(t for t in range(week, week + max(int(weeks_remaining), 1)) if t > reg_season_weeks)
 
 
-def week_weight(t: int, playoff_weeks: frozenset[int], playoff_pct: float | None) -> float:
+def week_weight(t: int, playoff_weeks: frozenset[int], playoff_pct: float | None, play_pct: dict[int, float] | None = None) -> float:
     """Weight of matchup week `t`: 1 in the regular season; in the playoffs my odds of playing it times
-    `TITLE_RUN_MULT`, or a plain week when the odds are unknown."""
+    `TITLE_RUN_MULT`, or a plain week when the odds are unknown. `play_pct` is those odds week by week once the bracket
+    is set (`sim.simulate`): a bye week is 0 and a final I have to win my way to is less than the game in front of me."""
+    if play_pct is not None and t in play_pct:
+        return round(TITLE_RUN_MULT * float(play_pct[t]) / 100.0, 4)
     if t not in playoff_weeks or playoff_pct is None:
         return 1.0
     # float(): the sim hands over numpy floats, and a numpy bool downstream serialises as the string "False",
@@ -84,6 +87,16 @@ def fa_pool(fas: list[PlayerProj], per_pos: int = FA_PER_POS) -> list[PlayerProj
         ps = sorted([p for p in fas if p.pos == pos and (p.mu_ros_active or 0) > 0], key=lambda p: -(p.mu_ros_active or 0))
         out += ps[:per_pos]
     return out
+
+
+def after_this_week(p: PlayerProj, weeks_remaining: int) -> PlayerProj:
+    """`p` priced from next week on: the week in front of him is off the books, and so is a game he misses in it. What a
+    team on a playoff bye, or the next round of a bracket, can use of him. Unchanged in the last week."""
+    W = max(int(weeks_remaining), 1) - 1
+    if W < 1:
+        return p
+    avail = (W - min(max((p.weeks_out or 0.0) - 1.0, 0.0), W)) / W
+    return replace(p, avail_ros=round(avail, 3), mu_ros=round((p.mu_ros_active or 0.0) * avail, 2))
 
 
 def weekly_values(p: PlayerProj, week: int, weeks_remaining: int) -> list[float]:

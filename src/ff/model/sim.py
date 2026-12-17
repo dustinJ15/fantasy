@@ -10,13 +10,21 @@ def byes_for(field: int) -> int:
 
 
 def _play_bracket(rng: np.random.Generator, idx: dict[int, int], mu: np.ndarray, sd: np.ndarray, wins: np.ndarray,
-                  bracket: list[tuple[int, int | None]], n: int) -> dict[int, dict]:
+                  bracket: list[tuple[int, int | None]], n: int,
+                  this_week: dict[int, tuple[float, float]] | None = None) -> dict[int, dict]:
     """The live bracket to a champion, `n` times. Every round draws one score per team whoever is left, so two runs on
-    one seed stay on common random numbers."""
+    one seed stay on common random numbers. `this_week` is the (mu, var) of the lineups in this round's games, points
+    already banked included; the later rounds run on the season strengths."""
     rows = np.arange(n)
+    plays: list[np.ndarray] = []   # per round, the share of runs each team has a game in
+    now = this_week or {}
+    mu_r = np.array([now[t][0] if t in now else mu[i] for t, i in idx.items()])
+    sd_r = np.array([max(now[t][1], 0.01) ** 0.5 if t in now else sd[i] for t, i in idx.items()])
     alive = [(np.full(n, idx[h]), None if a is None else np.full(n, idx[a])) for h, a in bracket]
     while True:
-        scores = rng.normal(mu, sd, size=(n, len(mu)))
+        scores = rng.normal(mu_r, sd_r, size=(n, len(mu)))
+        mu_r, sd_r = mu, sd
+        plays.append(sum((np.bincount(side, minlength=len(mu)) for g in alive if g[1] is not None for side in g), np.zeros(len(mu))) / n)
         won = [h if a is None else np.where(scores[rows, h] > scores[rows, a], h, a) for h, a in alive]
         if len(won) == 1:
             break
@@ -24,12 +32,14 @@ def _play_bracket(rng: np.random.Generator, idx: dict[int, int], mu: np.ndarray,
     champ = np.bincount(won[0], minlength=len(mu))
     still_in = {t for game in bracket for t in game if t is not None}
     return {t: {"playoff_pct": 100.0 if t in still_in else 0.0, "title_pct": round(100 * champ[i] / n, 1),
-                "exp_wins": round(float(wins[:, i].mean()), 2)} for t, i in idx.items()}
+                "exp_wins": round(float(wins[:, i].mean()), 2), "play_pct": [round(100 * float(r[i]), 1) for r in plays]}
+            for t, i in idx.items()}
 
 
 def simulate(team_ids: list[int], records: dict[int, tuple[int, int, float]], strength: dict[int, tuple[float, float]],
              remaining: list[list[tuple[int, int]]], playoff_teams: int, playoff_rounds: int, n: int = 4000, seed: int = 7,
-             bracket: list[tuple[int, int | None]] | None = None) -> dict[int, dict]:
+             bracket: list[tuple[int, int | None]] | None = None,
+             this_week: dict[int, tuple[float, float]] | None = None) -> dict[int, dict]:
     """
     records: team -> (wins, losses, points_for)
     strength: team -> (mu, var) weekly optimal-lineup distribution
@@ -37,7 +47,9 @@ def simulate(team_ids: list[int], records: dict[int, tuple[int, int, float]], st
     bracket: once the playoffs are on, this round's winners-bracket games in bracket order, (team, None) for a bye. It
     is played as it stands, neighbors meeting next round (ESPN's fixed bracket): a team not in it is out, so its
     playoff_pct (the odds of playing the playoff weeks left) and title_pct are 0. Left out, the seeds are simulated.
-    Returns team -> {playoff_pct, title_pct, exp_wins}
+    this_week: with a bracket, team -> (mu, var) of this round's actual lineups (`_play_bracket`)
+    Returns team -> {playoff_pct, title_pct, exp_wins}, and with a bracket `play_pct`: per round from this one on, the
+    odds he has a game in it (0 on a bye, 100 the round after, then his odds of getting there)
     """
     rng = np.random.default_rng(seed)
     idx = {t: i for i, t in enumerate(team_ids)}
@@ -59,7 +71,7 @@ def simulate(team_ids: list[int], records: dict[int, tuple[int, int, float]], st
             wins[:, ai] += ~hw
 
     if bracket:
-        return _play_bracket(rng, idx, mu, sd, wins, bracket, n)
+        return _play_bracket(rng, idx, mu, sd, wins, bracket, n, this_week)
 
     # Seed by wins then points-for
     order = np.lexsort((-pf, -wins), axis=1)  # shape (n, T), best first

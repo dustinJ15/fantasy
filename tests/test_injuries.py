@@ -36,6 +36,11 @@ def run(mine, week, playoff_pct, ir_slots=0, waivers=(), trades=(), starters=Non
                   ir_slots, list(waivers), list(trades), values or {}, starters, repl, list(handcuffs), memory)
 
 
+def test_week_weights_follow_the_bracket_once_there_is_one():
+    w = week_weights(15, 3, REG, 100, {15: 0.0, 16: 100.0, 17: 50.0})
+    assert w == {15: 0.0, 16: 1.5, 17: 0.75}
+
+
 def test_week_weights_count_playoff_weeks_by_my_odds():
     """The same number the trade pricing uses (`season.week_weight`): odds times TITLE_RUN_MULT in the playoffs."""
     w = week_weights(3, 15, REG, 60)

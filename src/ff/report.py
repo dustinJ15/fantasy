@@ -965,6 +965,8 @@ def todos(lg: dict) -> list[dict]:
     two rows down, "add X and start him at WR", so the lineup was set twice and the first setting was wrong the
     moment the add went through. Now the pickup's start is a move on the lineup row, conditional on the add.
 
+    A team out of the playoffs gets the offers, an activation ESPN is waiting on and the lineup row, nothing else.
+
     This is only the order and the push selection: each row kind has its own builder above, and the builders share
     one ledger (`ff.ledger.Spots`) so an activation and a pickup never spend the same drop. The ledger decides who
     takes a freed spot, in the order the card prints: an IR move's spot and a Drop-verdict player go to the first
@@ -977,8 +979,14 @@ def todos(lg: dict) -> list[dict]:
     out = _offer_items(lg)
     spots = _ledger(lg)
     inj = _injury_items(lg, spots)  # credits each IR move's spot and draws each activation's; the Drop-verdict players are the free drops
-    out += [i for i in inj if i["verdict"] in ("ir", "activate")]
+    dead = lg.get("playoff_status") == "out"
+    out += [i for i in inj if i["verdict"] == "activate" or (i["verdict"] == "ir" and not dead)]
     added: set[str] = set()
+    if dead:
+        # The title run is over: nothing here is worth a claim, a drop or a trade. What ESPN needs done stays (an offer
+        # to answer, an IR slot that blocks the lineup), then a fair lineup for the consolation game.
+        row = _lineup_item(lg)
+        return _unique_ids(out + [{**row, "detail": [*(row.get("detail") or []), "out of the playoffs: no more claims or drops here"]}])
     wv = _waiver_items(lg, spots, added)
     out += wv
     if not lg.get("idle"):  # no game this week: a one-week body is a claim spent on points that never count
@@ -1501,6 +1509,10 @@ def playoff_weight_note(lg: dict) -> str:
     """" · playoff weeks weighted ×1.4" from the packet's `playoff_weight` (`season.week_weight`), or nothing when
     no playoff week is left or the weight is a plain 1."""
     pw = lg.get("playoff_weight") or {}
+    if lg.get("playoff_status") == "out":
+        return ""
+    if by := pw.get("by_week"):
+        return " · playoff weeks weighted " + ", ".join(f"{t} ×{v:.1f}" for t, v in by.items())
     w = pw.get("weight")
     if w is None or not pw.get("weeks") or abs(w - 1.0) < 0.05:
         return ""
