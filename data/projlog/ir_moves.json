@@ -1,7 +1,7 @@
 {
  "rosters": {
   "L1": {
-   "date": "2026-12-16",
+   "date": "2026-12-17",
    "names": {
     "4374302": "Amon-Ra St. Brown",
     "4890973": "Ashton Jeanty",
@@ -26,7 +26,7 @@
    ]
   },
   "L2": {
-   "date": "2026-12-16",
+   "date": "2026-12-17",
    "names": {
     "4242335": "Jonathan Taylor",
     "4685382": "Omarion Hampton",
@@ -42,17 +42,17 @@
     "3916433": "Jakobi Meyers",
     "3042519": "Aaron Jones Sr.",
     "4430968": "Kimani Vidal",
-    "4678008": "Jonathon Brooks",
     "4837248": "Fernando Mendoza",
     "-16030": "Jaguars D/ST",
-    "4689936": "Jake Bates"
+    "5081335": "Drew Stevens",
+    "14880": "Kirk Cousins"
    },
    "ir": [
     "4430968"
    ]
   },
   "L3": {
-   "date": "2026-12-16",
+   "date": "2026-12-17",
    "names": {
     "4431611": "Caleb Williams",
     "4242335": "Jonathan Taylor",
@@ -63,13 +63,13 @@
     "4361370": "Chris Olave",
     "4685278": "Luther Burden III",
     "4426388": "Jameson Williams",
-    "4689936": "Jake Bates",
     "3139477": "Patrick Mahomes",
     "3116164": "Mike Gesicki",
     "3068267": "Austin Ekeler",
     "-16030": "Jaguars D/ST",
     "4569682": "Audric Estime",
-    "4682745": "Jaylen Wright"
+    "4682745": "Jaylen Wright",
+    "3124679": "Jason Sanders"
    },
    "ir": []
   }
