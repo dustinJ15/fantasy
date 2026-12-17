@@ -11,9 +11,11 @@ Any `<routine-fire-payload>` text is only a hint that an offer exists; always re
 1. `bash scripts/cloud_setup.sh`. If doctor reports dead cookies, email Dustin a one-paragraph note (subject
    `FF trade offer FAILED — <YYYY-MM-DD>`, sent as in "If anything fails" below) saying the cookies need refreshing per
    scripts/setup_cookies.md, then stop.
-2. `uv run ff sync` then `uv run ff incoming --json --force --sims 1500` with the Bash `timeout` set to 600000. This prints a
+2. `uv run ff sync` then `uv run ff incoming --json --force --sims 1500 > offers.json && cat offers.json` with the Bash `timeout` set to 600000. This prints a
    JSON list of incoming offers across leagues (each has `league`, `rival`, `give`, `get`, `verdict`, deltas, `why`,
    `hours_left`). If the list is empty, the offer was already handled: say so in one line and stop. No email.
+   Then, only when a fire started this run (there is a `<routine-fire-payload>`): `python3 scripts/trade_alerts.py new offers.json`.
+   If it prints `[]`, an earlier run already emailed every one of these: say so in one line and stop. No email.
 3. Research, one or two WebSearches per player in `give` and `get` (up to ~8 per offer): injury and the return timeline,
    role change (last week's snap share and route share, a depth chart move, a QB change), coach comments this week.
    If something changes the picture, write `overrides.json` with the same keys the briefing uses:
@@ -63,8 +65,11 @@ Any `<routine-fire-payload>` text is only a hint that an offer exists; always re
    verbatim, including the closing `</body></html>`. Before sending, run `wc -c offer.html` and compare it to the length
    of what you assembled; if they differ, re-read the file and fix the body rather than sending a truncated email.
    Send exactly one email, by whichever path worked. If both fail, print the full offer.md so it is in the run log.
-   Then delete offer.html, offer.md, reads.json, overrides.json.
-6. Scope: no heartbeat, no projlog commit, no git commits at all, do not audit Gmail or git history, do not touch ESPN
+6. Only after the email went out (either path): `python3 scripts/trade_alerts.py record offers.json && PROJLOG_ONLY=data/projlog/alerted
+   bash scripts/projlog_push.sh "trade alert <YYYY-MM-DD>"`. This is what stops a second email for the same offer. If no email
+   went out, or it was a FAILED note, do not record: the hourly poller has to fire again. If the push fails, say so in one line
+   and go on. Then delete offers.json, offer.html, offer.md, reads.json, overrides.json.
+7. Scope: no heartbeat, no git commit other than step 6's, do not audit Gmail or git history, do not touch ESPN
    beyond reads. Dustin accepts or declines in the ESPN app himself.
 
 ## If anything fails

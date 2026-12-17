@@ -2,6 +2,8 @@
 # The projlog branch, both directions, without ever touching the checkout.
 #
 #   scripts/projlog_push.sh [MESSAGE]     commit data/projlog on top of origin/projlog and push it (fast-forward only)
+#   PROJLOG_ONLY=data/projlog/alerted scripts/projlog_push.sh [MESSAGE]     the same, that path only (the trade-offer
+#                                         run: its copy of the other files may be older than the branch's)
 #   scripts/projlog_push.sh --restore     copy origin/projlog's data/projlog into the working tree as untracked files
 #
 # Why not `git checkout projlog`: cloud_setup.sh restores data/projlog as untracked files, and git refuses to switch
@@ -18,6 +20,8 @@ set -euo pipefail
 REMOTE="${PROJLOG_REMOTE:-origin}"
 BRANCH="${PROJLOG_BRANCH:-projlog}"
 DIR="data/projlog"
+ONLY="${PROJLOG_ONLY:-$DIR}"
+case "$ONLY" in *..*) echo "projlog: PROJLOG_ONLY must stay under $DIR" >&2; exit 1 ;; "$DIR"|"$DIR"/*) ;; *) echo "projlog: PROJLOG_ONLY must stay under $DIR" >&2; exit 1 ;; esac
 ATTEMPTS=3
 
 export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-ff-routine}" GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-routine@ff.local}"
@@ -50,7 +54,7 @@ restore() {
 
 push() {
   local msg="$1" tip tree parent_tree commit attempt
-  if [ ! -d "$DIR" ]; then echo "projlog: no $DIR here, nothing to push"; return 0; fi
+  if [ ! -e "$ONLY" ]; then echo "projlog: no $ONLY here, nothing to push"; return 0; fi
   for attempt in $(seq 1 "$ATTEMPTS"); do
     tip="$(fetch_tip)" || return 1
     local index; index="$(mktemp)"
@@ -58,7 +62,7 @@ push() {
     (
       export GIT_INDEX_FILE="$index"
       if [ "$tip" != none ]; then git read-tree "$tip"; fi
-      git add --force --ignore-removal -- "$DIR"
+      git add --force --ignore-removal -- "$ONLY"
       git write-tree
     ) > "$index.tree"
     tree="$(tail -n1 "$index.tree")"; rm -f "$index" "$index.tree"
@@ -83,6 +87,6 @@ push() {
 
 case "${1:-}" in
   --restore) restore ;;
-  -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+  -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
   *) push "${1:-projlog: $(date -u +%F)}" ;;
 esac
