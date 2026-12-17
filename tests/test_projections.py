@@ -108,8 +108,8 @@ def test_fantasypros_reader_parses_na_as_null(tmp_path):
 # ---------- A1: the rest-of-season per-game base ----------
 
 def test_ros_per_game_does_not_divide_the_season_total_by_weeks_remaining():
-    """ESPN's `proj_season` is a full-season figure, so late in the season `proj_season / weeks_remaining` says a
-    10-a-week player is worth 34 a game. He is worth about 10."""
+    """`weeks_remaining` is the fantasy season's, not the span of ESPN's total: a row that names no `proj_games_left`
+    carries a whole season's total, and the fantasy week does not move its per-game number."""
     p = blend(row(proj_week=10.0, proj_season=170.0), None, None, 5, None, week=13)
     assert p.mu_ros_active == pytest.approx(10.0, abs=0.5)
     assert p.sources["espn_pg"] == pytest.approx(10.0, abs=0.5)
@@ -355,7 +355,31 @@ def test_a_body_with_no_preseason_total_fades_this_weeks_number_not_his_last_gam
     # the matchup stays out of the stand-in: a 30-point implied total lifts this week, not the rest of the season
     shoot = blend(row(pos="RB", proj_week=14.0, proj_season=0.0, actual_season=25.0, games_played=1), None, None, 10, None, implied_total=30.0)
     assert shoot.mu > hot.mu and shoot.mu_ros_active == hot.mu_ros_active
-    out = blend(row(pos="RB", proj_week=0.0, proj_season=0.0, actual_season=25.0, games_played=1), None, None, 10, None)
+    out = blend(row(pos="RB", proj_week=0.0, proj_season=0.0, actual_season=25.0, games_played=1, injury_status="OUT"), None, None, 10, None)
     assert out.sources["prior_src"] is None and out.mu_ros_active == 25.0
     fresh = blend(row(pos="RB", proj_week=9.0, proj_season=0.0, actual_season=0.0, games_played=0), None, None, 10, None)
     assert fresh.sources["prior_src"] == "week" and fresh.mu_ros_active == 9.0
+
+
+# ---------- ESPN's total is what is left of it (2026-12-16) ----------
+
+def test_the_projected_total_is_spread_over_the_games_left():
+    """Week 15: ESPN's total is four games of points. Over 17 it read a 10-a-game free agent at 2.4."""
+    p = blend(row(proj_week=10.0, proj_season=40.0, proj_games_left=4), None, None, 3, None, week=15)
+    assert p.sources["prior_pg"] == 10.0 and p.mu_ros_active == pytest.approx(10.0)
+    early = blend(row(proj_week=10.0, proj_season=170.0, proj_games_left=17), None, None, 17, None, week=1)
+    assert early.sources["prior_pg"] == 10.0
+
+
+def test_a_healthy_player_nobody_projects_again_is_worth_nothing():
+    """Dameon Pierce, 2026-12-16: 30 points in three September games, projected zero this week and the rest of the way,
+    no tag. His 10 a game is history; a hurt player's is not, and an override says the research knows better."""
+    gone = row(proj_week=0.0, proj_season=0.0, proj_games_left=4, actual_season=30.0, games_played=3, injury_status="ACTIVE")
+    p = blend(gone, None, None, 3, None, week=15)
+    assert p.mu_ros_active == p.mu_ros == 0.0 and p.sources["espn_pg"] == 0.0 and "no-role" in p.flags
+    assert blend({**gone, "injury_status": "INJURY_RESERVE"}, None, None, 3, None, week=15).mu_ros_active == 10.0
+    assert blend(gone, None, {"status": "OUT"}, 3, None, week=15).mu_ros_active == 10.0
+    assert blend(gone, None, None, 3, {"9": {"weeks_out": 1}}, week=15).mu_ros_active == 10.0
+    assert blend(gone, None, None, 3, {"9": {"ros_mult": 1.0}}, week=15).mu_ros_active == 10.0
+    assert blend({**gone, "bye": True}, None, None, 3, None, week=14).mu_ros_active == 10.0
+    assert blend(gone, None, None, 3, None, week=15, sleeper_pts=6.0).mu_ros_active > 0   # Sleeper still has him playing

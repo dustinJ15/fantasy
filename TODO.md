@@ -59,6 +59,11 @@ Rules that hold for every item: read-only against ESPN; code owns numbers, Claud
 
 ## Tier D — where real edge would come from (after Tier A)
 
+**D14, D15, D16, D18 and D21 rest on tables built with the wrong prior** (until 2026-12-16 `proj_season` was read as a
+preseason total over 17; it is the points left on the pull day). Re-run the tables on a version-3 replay before ruling on
+any of them, in the offseason: a pull made after week w knows things about weeks before w, so judge them on the rows with
+six or more games, where the prior has faded out.
+
 - [ ] **D2 (S, waiting on data). Adopt the fitted variance** per position. The fitter exists since 2026-10-08
   (`ff accuracy --fit`, `projlog.sigma_fit`): it fits `BASE_SIGMA` and `CV_FLOOR` in `model/projections.py` to the blend
   residuals in the optimizer's own shape and refuses a position under `projlog.FIT_MIN_N` (150) scored forecasts. As

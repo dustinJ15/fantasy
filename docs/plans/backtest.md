@@ -44,7 +44,8 @@ rest-of-season prior from: every player in ESPN's ownership-sorted list (`espn.p
 `bye_weeks`, and `weeks` (`{period: {"proj", "actual"}}` for every period the payload carries). `universe_size` is the
 pull's length and `universe_missing` the rostered players it does not hold (beyond the list, or with no `stats` block;
 such a player is left out and priced from his box-score rows alone). `docs/plans/scanner-replay.md` says what each
-field feeds. A version-1 file is refused; `ff replay-pull` again is the fix (the box-score half is unchanged).
+field feeds. Version 3 (2026-12-16) adds `proj_games_left`: `proj_season` is what ESPN still projects from the pull day on, over
+that many games, not a preseason total. An older file is refused; `ff replay-pull` again is the fix (the box-score half is unchanged).
 
 A completed season is not in the archive at all: every week of 2025 came back with scores and no roster on either side
 (`pull_replay` says so, `NO_LINEUPS`, instead of espn-api's KeyError). Only the current season replays.

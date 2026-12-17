@@ -289,7 +289,7 @@ def test_pull_keeps_the_box_scores_shape_and_skips_two_week_matchups_and_byes():
     assert rep["version"] == bt.REPLAY_VERSION and (rep["season"], rep["league"], rep["pulled"]) == (2025, "L1", "2026-10-20")
     assert (rep["universe_size"], rep["universe_missing"]) == (4, 1) and sorted(rep["players"]) == [10, 12, 99]   # D (13) is out with his bye matchup
     assert rep["players"][10] == {"espn_id": 10, "name": "A", "pos": "RB", "team": "SF", "eligible": ["RB", "RB/WR/TE"], "proj_season": 180.5,
-                                  "total_zeroed": False, "bye_weeks": [9], "weeks": {1: {"proj": 12.3, "actual": 15.0}, 2: {"proj": 13.0, "actual": 2.0}, 3: {"proj": 10.0}}}
+                                  "total_zeroed": False, "proj_games_left": 14, "bye_weeks": [9], "weeks": {1: {"proj": 12.3, "actual": 15.0}, 2: {"proj": 13.0, "actual": 2.0}, 3: {"proj": 10.0}}}
     assert rep["players"][99]["weeks"][2] == {"proj": 5.0, "actual": 9.0} and rep["players"][12]["bye_weeks"] == []
     assert rep["settings"]["lineup_slots"] == {"QB": 1, "RB": 1, "WR": 1} and rep["settings"]["ppr"] == 0.5
     assert (rep["settings"]["playoff_team_count"], rep["settings"]["bench_slots"], rep["settings"]["position_limits"]) == (2, 5, {})   # the scanner replay's inputs
@@ -313,7 +313,7 @@ def test_save_and_load_round_trip_and_version_check(tmp_path):
         pid = next(iter(back["players"]))
         assert isinstance(pid, int) and all(isinstance(w, int) for w in back["players"][pid]["weeks"])   # JSON strings the keys; the load undoes it
     (tmp_path / "old.json").write_text('{"version": 1, "weeks": []}')
-    with pytest.raises(SystemExit, match="version 1, this code reads 2 .*player universe"):
+    with pytest.raises(SystemExit, match="version 1, this code reads 3 .*player universe"):
         bt.load_replay(tmp_path / "old.json")
 
 
