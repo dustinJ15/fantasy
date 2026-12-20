@@ -69,9 +69,12 @@
     "-16030": "Jaguars D/ST",
     "3124679": "Jason Sanders",
     "4568024": "Josh Williams",
-    "4601080": "Raheim Sanders"
+    "4601080": "Raheim Sanders",
+    "4429939": "Jawhar Jordan"
    },
-   "ir": []
+   "ir": [
+    "4685702"
+   ]
   }
  },
  "moves": {
@@ -167,6 +170,14 @@
    "stashed": "2026-12-06",
    "added": [
     "Jonathon Brooks"
+   ]
+  },
+  "L3|4685702": {
+   "name": "Quinshon Judkins",
+   "league": "L3",
+   "stashed": "2026-12-20",
+   "added": [
+    "Jawhar Jordan"
    ]
   }
  }
