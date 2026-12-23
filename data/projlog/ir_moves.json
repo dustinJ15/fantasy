@@ -1,7 +1,7 @@
 {
  "rosters": {
   "L1": {
-   "date": "2026-12-22",
+   "date": "2026-12-23",
    "names": {
     "4374302": "Amon-Ra St. Brown",
     "4890973": "Ashton Jeanty",
@@ -17,16 +17,16 @@
     "4689936": "Jake Bates",
     "4036133": "T.J. Hockenson",
     "5083754": "Ryan Flournoy",
-    "-16007": "Broncos D/ST",
     "4879194": "Josh Cameron",
-    "4685720": "Bryce Young"
+    "4685720": "Bryce Young",
+    "-16018": "Saints D/ST"
    },
    "ir": [
     "4432710"
    ]
   },
   "L2": {
-   "date": "2026-12-22",
+   "date": "2026-12-23",
    "names": {
     "4242335": "Jonathan Taylor",
     "4685382": "Omarion Hampton",
@@ -41,18 +41,15 @@
     "-16020": "Jets D/ST",
     "3916433": "Jakobi Meyers",
     "3042519": "Aaron Jones Sr.",
-    "4430968": "Kimani Vidal",
     "4837248": "Fernando Mendoza",
     "-16030": "Jaguars D/ST",
-    "5081335": "Drew Stevens",
-    "14880": "Kirk Cousins"
+    "14880": "Kirk Cousins",
+    "4249087": "Matt Gay"
    },
-   "ir": [
-    "4430968"
-   ]
+   "ir": []
   },
   "L3": {
-   "date": "2026-12-22",
+   "date": "2026-12-23",
    "names": {
     "4431611": "Caleb Williams",
     "4242335": "Jonathan Taylor",
@@ -66,15 +63,12 @@
     "3139477": "Patrick Mahomes",
     "3116164": "Mike Gesicki",
     "3068267": "Austin Ekeler",
-    "-16030": "Jaguars D/ST",
-    "3124679": "Jason Sanders",
-    "4568024": "Josh Williams",
-    "4601080": "Raheim Sanders",
-    "4429939": "Jawhar Jordan"
+    "4429939": "Jawhar Jordan",
+    "4038815": "Rico Dowdle",
+    "-16018": "Saints D/ST",
+    "4249087": "Matt Gay"
    },
-   "ir": [
-    "4685702"
-   ]
+   "ir": []
   }
  },
  "moves": {
@@ -178,7 +172,8 @@
    "stashed": "2026-12-20",
    "added": [
     "Jawhar Jordan"
-   ]
+   ],
+   "left": "2026-12-23"
   }
  }
 }
